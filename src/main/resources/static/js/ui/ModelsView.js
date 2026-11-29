@@ -34,17 +34,17 @@ class ModelsView{
         let html = '';
         models.forEach(model => {
             html += `
-    <div class="model-item">
-        <span class="model-name">${model.text || model.name}</span>
-        <div class="model-actions">
-            <button class="btn-edit" data-id="${model.id}" onclick="ModelsView.instance().editModel(this)" title="${t.t("edit")}">
-                <i class="fas fa-pencil-alt"></i>
-            </button>
-            <button class="btn-delete" data-id="${model.id}" onclick="ModelsView.instance().deleteModel(this)" title="${t.t("delete")}">
-                <i class="fas fa-trash-alt"></i>
-            </button>
-        </div>
-    </div>
+                <div class="model-item">
+                    <span class="model-name">${model.text || model.name}</span>
+                    <div class="model-actions">
+                        <button class="btn-edit" data-id="${model.id}" onclick="ModelsView.instance().editModel(this)" title="${t.t("edit")}">
+                            <i class="fas fa-pencil-alt"></i>
+                        </button>
+                        <button class="btn-delete" data-id="${model.id}" onclick="ModelsView.instance().deleteModel(this)" title="${t.t("delete")}">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>
+                </div>
 `;
         });
         modelsDiv.innerHTML = html;
