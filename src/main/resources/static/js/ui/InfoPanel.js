@@ -10,8 +10,6 @@ class InfoPanel {
     this.closeBtn = document.getElementById('closeInfoBtn');
     this._statsTimer = null;
 
-    this._promptsChatUuid = Chat.instance().session;
-
     this.init();
   }
 
@@ -60,7 +58,7 @@ class InfoPanel {
   }
 
   async loadPrompts() {
-    const chatUuid = this._promptsChatUuid;
+    const chatUuid = Chat.instance().session;
     const listEl = document.getElementById('infoPromptsList');
 
     if (!chatUuid) {
@@ -165,8 +163,6 @@ class InfoPanel {
       <div class="info-row"><span>${t.t("info.messages")}:</span><span>${stats.total}</span></div>
       <div class="info-row"><span>${t.t("info.userRequests")}:</span><span>${stats.user}</span></div>
       <div class="info-row"><span>${t.t("info.assistantReplies")}:</span><span>${stats.assistant}</span></div>
-      <div class="info-row"><span>${t.t("info.textLength")}:</span><span>${stats.textLength.toLocaleString()} ${t.t("info.chars")}</span></div>
-      <div class="info-row"><span>${t.t("info.estimatedTokens")}:</span><span>${stats.estimatedTokens.toLocaleString()}</span></div>
       <div class="info-row"><span>${t.t("info.context")}:</span><span>${stats.contextSize.toLocaleString()} ${t.t("info.chars")}</span></div>
       <div class="info-row"><span>${t.t("info.estimatedContextTokens")}:</span><span>${stats.estimatedContextTokens.toLocaleString()}</span></div>
       <div class="info-row"><span>${t.t("info.images")}:</span><span>${stats.images}</span></div>
