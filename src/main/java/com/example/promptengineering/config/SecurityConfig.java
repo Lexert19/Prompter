@@ -66,7 +66,7 @@ public class SecurityConfig implements WebMvcConfigurer {
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR)
                 .permitAll()
                 .requestMatchers("/", "/actuator/health", "/actuator/health/**", "/actuator/metrics", "/actuator/metrics/**", "/actuator/info", "/actuator/info/**", "/health", "/health/**", "/{lang:(?:pl|en)}/**", "/public/**", "/login",
-                        "/error", "/blog/**", "/terms", "/privacy", "/static/**",
+                        "/error", "/blog/**", "/terms", "/privacy", "/static/**", "/tunnel/**",
                         "/auth/**", "/favicon.ico", "/favicon")
                 .permitAll().requestMatchers("/admin/**", "/api/admin/**")
                 .hasAuthority("ROLE_ADMIN").anyRequest().authenticated());

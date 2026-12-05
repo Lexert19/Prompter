@@ -86,6 +86,7 @@ public class ChatSessionService {
         if (req.providerStrategy() != null) {
             session.setProviderStrategy(req.providerStrategy());
         }
+        session.setCommunityNodeId(req.communityNodeId());
         if (req.systemPrompt() != null)
             session.setSystemPrompt(req.systemPrompt());
         if (req.url() != null)

@@ -6,55 +6,84 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.socket.WebSocketHandler;
-import org.springframework.web.reactive.socket.WebSocketSession;
-import reactor.core.publisher.Mono;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
-public class NodeTunnelWebSocketHandler implements WebSocketHandler {
+public class NodeTunnelWebSocketHandler extends TextWebSocketHandler {
+
+    private static final String NODE_ID_ATTRIBUTE = "nodeId";
 
     private final NodeTunnelRegistry registry;
     private final HostedNodeRepository nodeRepo;
     private final ObjectMapper objectMapper;
 
     @Override
-    public Mono<Void> handle(WebSocketSession session) {
-        String path = session.getHandshakeInfo().getUri().getPath();
-        UUID nodeId = UUID.fromString(path.substring(path.lastIndexOf('/') + 1));
-
-        String auth = session.getHandshakeInfo().getHeaders().getFirst("Authorization");
-        if (auth == null || !auth.startsWith("Bearer ")) {
-            return session.close();
+    public void afterConnectionEstablished(WebSocketSession session) throws Exception {
+        UUID nodeId;
+        try {
+            String path = session.getUri().getPath();
+            nodeId = UUID.fromString(path.substring(path.lastIndexOf('/') + 1));
+        } catch (Exception e) {
+            session.close(CloseStatus.BAD_DATA);
+            return;
         }
-        String token = auth.substring(7);
 
-        return Mono.fromCallable(() -> nodeRepo.findByAuthToken(token).orElseThrow())
-                .flatMap(node -> {
-                    if (!node.getId().equals(nodeId))
-                        return session.close();
-                    registry.register(nodeId, session);
-                    node.setStatus(HostedNode.Status.ONLINE);
-                    nodeRepo.save(node);
+        String authorization = session.getHandshakeHeaders().getFirst("Authorization");
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            session.close(CloseStatus.NOT_ACCEPTABLE);
+            return;
+        }
 
-                    return session.receive().map(msg -> msg.getPayloadAsText())
-                            .doOnNext(text -> {
-                                try {
-                                    JsonNode json = objectMapper.readTree(text);
-                                    String corrId = json.get("correlationId").asText();
-                                    String result = json.get("result").asText();
-                                    registry.handleResponse(corrId, result);
-                                } catch (Exception ignored) {
-                                }
-                            }).then();
-                }).doFinally(sig -> {
-                    registry.unregister(nodeId);
-                    nodeRepo.findById(nodeId).ifPresent(n -> {
-                        n.setStatus(HostedNode.Status.OFFLINE);
-                        nodeRepo.save(n);
-                    });
-                });
+        String token = authorization.substring("Bearer ".length());
+
+        HostedNode node = nodeRepo.findByAuthToken(token).orElse(null);
+        if (node == null || !node.getId().equals(nodeId)) {
+            session.close(CloseStatus.NOT_ACCEPTABLE);
+            return;
+        }
+
+        session.getAttributes().put(NODE_ID_ATTRIBUTE, nodeId);
+        registry.register(nodeId, session);
+
+        node.setStatus(HostedNode.Status.ONLINE);
+        node.setLastHeartbeat(java.time.Instant.now());
+        nodeRepo.save(node);
+    }
+
+    @Override
+    protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+        try {
+            JsonNode json = objectMapper.readTree(message.getPayload());
+            JsonNode correlationId = json.get("correlationId");
+            JsonNode result = json.get("result");
+
+            if (correlationId == null || result == null) {
+                return;
+            }
+
+            registry.handleResponse(correlationId.asText(), result.asText());
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Override
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        Object value = session.getAttributes().get(NODE_ID_ATTRIBUTE);
+        if (!(value instanceof UUID nodeId)) {
+            return;
+        }
+
+        if (registry.unregister(nodeId, session)) {
+            nodeRepo.findById(nodeId).ifPresent(node -> {
+                node.setStatus(HostedNode.Status.OFFLINE);
+                nodeRepo.save(node);
+            });
+        }
     }
 }

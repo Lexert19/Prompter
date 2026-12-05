@@ -58,8 +58,9 @@ class ChatClient {
             url: settings.url,
             systemPrompt: settings.systemSwitch ? settings.system : null,
             ...(settings.useTools ? { enabledTools: settings.enabledTools || [] } : {}),
-            useSharedKeys: !!settings.useSharedKeys,
+            useSharedKeys: settings.communityNodeId ? false : !!settings.useSharedKeys,
             documents: userMessage?.documents || [],
+            communityNodeId: settings.communityNodeId || null,
             images: imageIds,
             start: userMessage?.start || null
         };

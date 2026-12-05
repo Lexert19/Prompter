@@ -15,7 +15,6 @@ public class HostedNodeDto {
     private String nodeName;
     private String modelName;
     private String modelFamily;
-    private String authToken;
     private Status status;
     private Instant lastHeartbeat;
     private String clientVersion;
@@ -29,7 +28,7 @@ public class HostedNodeDto {
     public static HostedNodeDto fromEntity(HostedNode node) {
         return HostedNodeDto.builder().id(node.getId()).nodeName(node.getNodeName())
                 .modelName(node.getModelName()).modelFamily(node.getModelFamily())
-                .authToken(node.getAuthToken()).status(node.getStatus())
+                .status(node.getStatus())
                 .lastHeartbeat(node.getLastHeartbeat())
                 .clientVersion(node.getClientVersion()).publicIp(node.getPublicIp())
                 .pointsPer1kInput(node.getPointsPer1kInput())

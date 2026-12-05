@@ -75,10 +75,12 @@ class InputView{
             return;
         }
 
-        if (!Settings.instance().key && !Settings.instance().useSharedKeys) {
+        if (!Settings.instance().communityNodeId
+            && !Settings.instance().key
+            && !Settings.instance().useSharedKeys) {
             Modal.instance().open(
                 t.t("error"),
-                '<p>'+t.t("noApiKey")+'</p>'
+                '<p>' + t.t("noApiKey") + '</p>'
             );
             return;
         }

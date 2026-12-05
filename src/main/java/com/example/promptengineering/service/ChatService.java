@@ -7,6 +7,7 @@ import com.example.promptengineering.model.AnthropicStrategy;
 import com.example.promptengineering.model.GeminiStrategy;
 import com.example.promptengineering.model.ProviderStrategy;
 import com.example.promptengineering.repository.HostedNodeRepository;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.HashMap;
@@ -128,16 +129,67 @@ public class ChatService {
             payload.put("model", node.getModelName());
 
             return Mono.fromFuture(nodeTunnelRegistry.sendRequest(nodeId, payload))
-                    .timeout(Duration.ofMinutes(2)).flatMapMany(result -> {
-                        return Flux.just(toServerSentEvent(result));
-                    }).doFinally(s -> {
-                        int completion = tokenTrackingService.getCompletionTokens();
+                    .timeout(Duration.ofMinutes(2))
+                    .flatMapMany(result -> {
+                        try {
+                            return Flux.just(toServerSentEvent(toStreamingChunk(result)));
+                        } catch (Exception e) {
+                            return handleError(e);
+                        }
                     });
+
 
         } catch (Exception e) {
             return handleError(e);
         }
     }
+
+    private String toStreamingChunk(String response) throws Exception {
+        JsonNode root = objectMapper.readTree(response);
+
+        if (root.hasNonNull("error")) {
+            return response;
+        }
+
+        JsonNode choices = root.path("choices");
+        if (!choices.isArray() || choices.isEmpty()) {
+            return response;
+        }
+
+        JsonNode choice = choices.get(0);
+        JsonNode message = choice.path("message");
+
+        var chunk = objectMapper.createObjectNode();
+        var chunkChoices = chunk.putArray("choices");
+        var chunkChoice = chunkChoices.addObject();
+        var delta = chunkChoice.putObject("delta");
+
+        JsonNode content = message.get("content");
+        if (content != null && !content.isNull()) {
+            delta.set("content", content.deepCopy());
+        }
+
+        JsonNode toolCalls = message.path("tool_calls");
+        if (toolCalls.isArray() && !toolCalls.isEmpty()) {
+            delta.set("tool_calls", toolCalls.deepCopy());
+        }
+
+        JsonNode finishReason = choice.get("finish_reason");
+        chunkChoice.put(
+                "finish_reason",
+                finishReason != null && !finishReason.isNull()
+                        ? finishReason.asText()
+                        : "stop"
+        );
+
+        JsonNode usage = root.get("usage");
+        if (usage != null) {
+            chunk.set("usage", usage.deepCopy());
+        }
+
+        return objectMapper.writeValueAsString(chunk);
+    }
+
 
     private WebClient.RequestBodySpec buildHttpRequest(RequestBuilder request,
                                                        String json) {

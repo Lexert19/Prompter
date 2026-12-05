@@ -47,6 +47,12 @@
         <i class="fas fa-wrench"></i>
         <@spring.message "settings.tools_button" />
     </button>
+    <div class="instruction-field">
+        <label for="communityNodeSelector">Node</label>
+        <select id="communityNodeSelector" class="w-100">
+            <option value=""><@spring.message "settings.communityNodeSelector.default" /></option>
+        </select>
+    </div>
     <div id="openRouterSettingsContainer">
         <div class="instruction-field">
             <label for="openRouterProviderOrder">

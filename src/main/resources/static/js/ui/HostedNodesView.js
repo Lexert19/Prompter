@@ -92,6 +92,67 @@ class HostedNodesView {
     }, 0);
   }
 
+  async initChatNodeSelector() {
+    const select = document.getElementById('communityNodeSelector');
+    if (!select) return;
+
+    try {
+      const [myResponse, publicResponse] = await Promise.all([
+        fetchWithAuth('/api/nodes', { credentials: 'include' }),
+        fetchWithAuth('/api/nodes/public', { credentials: 'include' })
+      ]);
+
+      if (!myResponse.ok || !publicResponse.ok) {
+        throw new  Error('Failed to fetch the list of nodes');
+      }
+
+      const myNodes = await myResponse.json();
+      const publicNodes = await publicResponse.json();
+
+      const available = new Map();
+
+      [...myNodes, ...publicNodes]
+          .filter(node => node.status === 'ONLINE')
+          .forEach(node => available.set(String(node.id), node));
+
+      select.replaceChildren();
+
+      const automaticOption = document.createElement('option');
+      automaticOption.value = '';
+      automaticOption.textContent = t.t('settings.communityNodeSelector.default');
+      select.appendChild(automaticOption);
+
+      for (const node of available.values()) {
+        const option = document.createElement('option');
+        option.value = String(node.id);
+        option.textContent = `${node.nodeName} — ${node.modelName}`;
+        select.appendChild(option);
+      }
+
+      const settings = Settings.instance();
+      const selectedId = settings.communityNodeId
+          ? String(settings.communityNodeId)
+          : '';
+
+      if (selectedId && !available.has(selectedId)) {
+        settings.communityNodeId = null;
+        settings.save();
+      }
+
+      select.value = settings.communityNodeId
+          ? String(settings.communityNodeId)
+          : '';
+
+      select.addEventListener('change', () => {
+        settings.communityNodeId = select.value || null;
+        settings.save();
+      });
+    } catch (error) {
+      console.error('[HostedNodesView] Failed to load nodes:', error);
+    }
+  }
+
+
   async loadAllNodes() {
     await Promise.all([this.loadMyNodes(), this.loadPublicNodes()]);
   }
@@ -214,4 +275,5 @@ class HostedNodesView {
 document.addEventListener('DOMContentLoaded', function() {
   const hnv = HostedNodesView.instance();
   hnv.loadAllNodes();
+  hnv.initChatNodeSelector();
 });

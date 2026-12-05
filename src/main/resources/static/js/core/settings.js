@@ -28,6 +28,7 @@ class Settings {
         this.includeAdvancedParams = false;
         this.useTools = false;
         this.enabledTools = [];
+        this.communityNodeId = null;
 
         this.provider = "OPENAI";
         this.providerStrategy = "OPENAI";
@@ -69,6 +70,7 @@ class Settings {
             includeAdvancedParams: this.includeAdvancedParams,
             useTools: this.useTools,
             enabledTools: this.enabledTools,
+            communityNodeId: this.communityNodeId,
         };
         localStorage.setItem("appSettings", JSON.stringify(settingsToSave));
     }

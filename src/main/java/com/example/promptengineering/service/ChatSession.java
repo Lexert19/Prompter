@@ -43,6 +43,7 @@ public class ChatSession {
     private volatile Double presencePenalty;
     private volatile String reasoningEffort;
     private volatile Map<String, Object> providerConfig;
+    private volatile UUID communityNodeId;
 
     public ChatSession(UUID chatUuid, Long userId) {
         this.chatUuid = chatUuid;

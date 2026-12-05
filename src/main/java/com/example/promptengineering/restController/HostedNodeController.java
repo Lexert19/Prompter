@@ -1,5 +1,6 @@
 package com.example.promptengineering.restController;
 
+import com.example.promptengineering.dto.HostedNodeCreatedDto;
 import com.example.promptengineering.dto.HostedNodeDto;
 import com.example.promptengineering.dto.PublicHostedNodeDto;
 import com.example.promptengineering.dto.RegisterNodeRequest;
@@ -23,9 +24,9 @@ public class HostedNodeController {
     private final HostedNodeService service;
 
     @PostMapping
-    public HostedNodeDto create(@AuthenticationPrincipal User user,
-                                @RequestBody RegisterNodeRequest req) {
-        return HostedNodeDto.fromEntity(service.registerNode(user, req));
+    public HostedNodeCreatedDto create(@AuthenticationPrincipal User user,
+                                       @RequestBody RegisterNodeRequest req) {
+        return HostedNodeCreatedDto.fromEntity(service.registerNode(user, req));
     }
 
     @GetMapping

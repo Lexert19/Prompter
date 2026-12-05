@@ -23,14 +23,24 @@ public class ChatRequestFactory {
     private final SessionMessageMapper messageMapper;
 
     public RequestBuilder build(ChatSession session, User user) {
+        boolean useCommunityNode = session.getCommunityNodeId() != null;
+
         requireModel(session);
-        requireUrl(session);
+        if (!useCommunityNode) {
+            requireUrl(session);
+        }
 
         RequestBuilder builder = new RequestBuilder();
         applyBasics(session, builder);
         applyAdvancedParams(session, builder);
         applyMessages(session, builder);
-        applyApiKey(session, user, builder);
+
+        if (useCommunityNode) {
+            builder.communityNode(session.getCommunityNodeId());
+        } else {
+            applyApiKey(session, user, builder);
+        }
+
         applyTools(session, builder);
         return builder;
     }
@@ -47,12 +57,22 @@ public class ChatRequestFactory {
 
     private void applyBasics(ChatSession session, RequestBuilder builder) {
         builder.setModel(session.getModel());
-        builder.setUrl(session.getUrl());
         builder.setStream(true);
-        builder.setProvider(session.getProvider());
-        if (session.getProviderStrategy() != null) {
-            builder.setProviderStrategy(session.getProviderStrategy());
+
+        if (session.getCommunityNodeId() != null) {
+            builder.setProvider("OPENAI");
+            builder.setProviderStrategy("OPENAI");
+        } else {
+            builder.setProvider(session.getProvider());
+            if (session.getProviderStrategy() != null) {
+                builder.setProviderStrategy(session.getProviderStrategy());
+            }
         }
+
+        if (session.getUrl() != null) {
+            builder.setUrl(session.getUrl());
+        }
+
         if (session.getSystemPrompt() != null) {
             builder.setSystem(session.getSystemPrompt());
         }
