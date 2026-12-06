@@ -10,8 +10,8 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import java.time.Duration;
 
 public class ChatPage {
-    private WebDriver driver;
-    private WebDriverWait wait;
+    private final WebDriver driver;
+    private final WebDriverWait wait;
 
     @FindBy(id = "input")
     private WebElement messageInput;
@@ -22,7 +22,10 @@ public class ChatPage {
     @FindBy(id = "chatMessages")
     private WebElement chatMessages;
 
-    @FindBy(css = ".button-panel button[onclick*='showSettings']")
+    @FindBy(id = "chatSettings")
+    private WebElement chatSettingsPanel;
+
+    @FindBy(css = ".button-panel button[data-panel='chatSettings']")
     private WebElement settingsButton;
 
     @FindBy(id = "modelSelectorBtn")
@@ -37,8 +40,18 @@ public class ChatPage {
         PageFactory.initElements(driver, this);
     }
 
+    public void waitForLoaded() {
+        wait.until(ExpectedConditions.visibilityOf(chatMessages));
+        wait.until(ExpectedConditions.visibilityOf(settingsButton));
+    }
+
     public void openSettings() {
-        wait.until(ExpectedConditions.elementToBeClickable(settingsButton)).click();
+        wait.until(ExpectedConditions.visibilityOf(chatSettingsPanel));
+        String cls = chatSettingsPanel.getAttribute("class");
+        if (cls == null || !cls.contains("active")) {
+            wait.until(ExpectedConditions.elementToBeClickable(settingsButton)).click();
+            wait.until(ExpectedConditions.visibilityOf(chatSettingsPanel));
+        }
     }
 
     public void selectModel(String modelName) {
@@ -50,6 +63,7 @@ public class ChatPage {
     }
 
     public void enableSharedKeys() {
+        wait.until(ExpectedConditions.elementToBeClickable(useSharedKeysCheckbox));
         if (!useSharedKeysCheckbox.isSelected()) {
             useSharedKeysCheckbox.click();
         }
@@ -61,10 +75,14 @@ public class ChatPage {
     }
 
     public String getLastMessageText() {
-        wait.until(ExpectedConditions
-                .numberOfElementsToBeMoreThan(By.cssSelector(".message"), 0));
-        WebElement firstMessage = chatMessages
-                .findElement(By.cssSelector(".message:first-child .code-wrap"));
-        return firstMessage.getText();
+        wait.until(ExpectedConditions.numberOfElementsToBeMoreThan(
+                By.cssSelector("#chatMessages .message"), 0));
+        wait.until(d -> {
+            var msgs = chatMessages.findElements(By.cssSelector(".message"));
+            if (msgs.isEmpty()) return false;
+            return !msgs.get(msgs.size() - 1).getText().trim().isEmpty();
+        });
+        var msgs = chatMessages.findElements(By.cssSelector(".message"));
+        return msgs.get(msgs.size() - 1).getText();
     }
 }

@@ -62,6 +62,11 @@ public class AdminController {
         return "redirect:/admin/users";
     }
 
+    @GetMapping
+    public String dashboard() {
+        return "admin/dashboard";
+    }
+
     @PostMapping("/users/{id}/delete")
     public String deleteUser(@PathVariable Long id,
                              @AuthenticationPrincipal User currentUser,

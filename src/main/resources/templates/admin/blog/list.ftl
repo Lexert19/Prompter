@@ -1,38 +1,38 @@
 <#import "/spring.ftl" as spring />
+<#assign activeAdminPage = "blog" />
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <#include "/parts/links.ftl" />
-        <title>Zarządzanie wpisami</title>
-    </head>
-    <body class="background">
-        <#include "/parts/navbar.ftl" />
-        <div class="mesh-background">
-            <div class="cloud cloud-1"></div>
-            <div class="cloud cloud-2"></div>
-            <div class="cloud cloud-3"></div>
-        </div>
-        <div class="container main-container">
-            <div class="content-wrapper px-2">
-                <div class="panel p-3 d-flex flex-column w-100">
-                    <h2 style="color: var(--accent);">Zarządzanie wpisami</h2>
-                    <a href="/admin/blog/new" class="pb-3">+ Nowy wpis</a>
-                    <table class="admin-table">
-                        <thead>
-                            <tr>
-                                <th>Miniaturka</th>
-                                <th>Tytuł</th>
-                                <th>Data</th>
-                                <th style="width: 10%">Akcje</th>
-                            </tr>
-                        </thead>
-                        <tbody id="posts-table-body">
-                        </tbody>
-                    </table>
-                </div>
+<head>
+    <#include "/parts/links.ftl" />
+    <link rel="stylesheet" href="/static/css/admin.css">
+    <title>Admin – Blog posts</title>
+</head>
+<body class="admin-body">
+
+<div class="admin-layout">
+    <#include "/parts/admin-sidebar.ftl" />
+    <main class="admin-content">
+        <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 style="color: var(--accent); margin: 0;">Blog posts</h2>
+                <a href="/admin/blog/new"
+                   class="open_chat rounded-pill px-3 py-2 text-decoration-none">
+                    <i class="fas fa-plus"></i> New post
+                </a>
             </div>
+            <table class="admin-table">
+                <thead>
+                <tr>
+                    <th>Thumbnail</th>
+                    <th>Title</th>
+                    <th>Date</th>
+                    <th style="width: 10%">Actions</th>
+                </tr>
+                </thead>
+                <tbody id="posts-table-body"></tbody>
+            </table>
         </div>
-        <script src="/static/otherJs/blog-admin.js"></script>
-        <#include "/parts/footer.ftl" />
-    </body>
-</html>
+    </main>
+</div>
+
+<script src="/static/otherJs/blog-admin.js"></script>
