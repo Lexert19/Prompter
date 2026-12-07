@@ -11,84 +11,63 @@
 
 <div class="admin-layout">
     <#include "/parts/admin-sidebar.ftl" />
+    <main class="admin-content" id="admin-dashboard">
 
-    <main class="admin-content">
+        <section class="dash-kpi">
+            <div class="kpi-card"><div class="kpi-label">Chats</div><div class="kpi-value" id="kpi-chats">—</div></div>
+            <div class="kpi-card"><div class="kpi-label">Models</div><div class="kpi-value" id="kpi-models">—</div></div>
+            <div class="kpi-card"><div class="kpi-label">Shared keys</div><div class="kpi-value" id="kpi-keys">—</div></div>
+            <div class="kpi-card"><div class="kpi-label">Nodes online</div><div class="kpi-value" id="kpi-nodes">—</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total requests</div><div class="kpi-value" id="kpi-requests">—</div></div>
+            <div class="kpi-card"><div class="kpi-label">Total tokens</div><div class="kpi-value" id="kpi-tokens">—</div></div>
+        </section>
 
-        <div class="admin-stats-grid">
-            <div class="panel admin-stat-card">
-                <i class="fas fa-newspaper stat-icon"></i>
-                <div>
-                    <div class="stat-value" id="stat-posts">–</div>
-                    <div class="stat-label">Blog posts</div>
-                </div>
+        <div class="dash-grid-2">
+            <div class="panel">
+                <div class="panel-header"><h2>Requests per node</h2></div>
+                <div class="chart-wrap"><canvas id="chart-node-requests"></canvas></div>
             </div>
-            <div class="panel admin-stat-card">
-                <i class="fas fa-images stat-icon"></i>
-                <div>
-                    <div class="stat-value" id="stat-media">–</div>
-                    <div class="stat-label">Media</div>
-                </div>
-            </div>
-            <div class="panel admin-stat-card">
-                <i class="fas fa-clipboard-list stat-icon"></i>
-                <div>
-                    <div class="stat-value" id="stat-audit">–</div>
-                    <div class="stat-label">Audit entries</div>
-                </div>
-            </div>
-            <div class="panel admin-stat-card">
-                <i class="fas fa-key stat-icon"></i>
-                <div>
-                    <div class="stat-value" id="stat-keys">–</div>
-                    <div class="stat-label">Shared keys</div>
-                </div>
+            <div class="panel">
+                <div class="panel-header"><h2>Tokens per node</h2></div>
+                <div class="chart-wrap"><canvas id="chart-node-tokens"></canvas></div>
             </div>
         </div>
 
-        <div class="admin-dashboard-row">
+        <div class="dash-grid-2">
             <div class="panel">
-                <h3 class="panel-title">Requests / hour (24h)</h3>
-                <div id="hourly-chart" class="mini-chart"></div>
+                <div class="panel-header"><h2>Nodes status</h2></div>
+                <div class="chart-wrap"><canvas id="chart-node-status"></canvas></div>
             </div>
             <div class="panel">
-                <h3 class="panel-title">Top IPs (last hour)</h3>
-                <table class="admin-table">
-                    <thead>
-                    <tr><th>IP</th><th>Hits</th></tr>
-                    </thead>
-                    <tbody id="top-ips">
-                    <tr><td colspan="2">Loading…</td></tr>
-                    </tbody>
-                </table>
+                <div class="panel-header"><h2>Models by provider</h2></div>
+                <div class="chart-wrap"><canvas id="chart-model-providers"></canvas></div>
             </div>
         </div>
 
-        <div class="admin-dashboard-row">
-            <div class="panel">
-                <h3 class="panel-title">Recent activity</h3>
-                <table class="admin-table">
-                    <thead>
-                    <tr>
-                        <th>Time</th>
-                        <th>User</th>
-                        <th>Action</th>
-                        <th>Result</th>
-                    </tr>
-                    </thead>
-                    <tbody id="recent-audit">
-                    <tr><td colspan="4">Loading…</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <div class="panel">
-                <h3 class="panel-title">Recent posts</h3>
-                <ul id="recent-posts" class="admin-kv">
-                    <li><span>Loading…</span></li>
-                </ul>
-            </div>
+        <div class="panel">
+            <div class="panel-header"><h2>Shared key usage by provider</h2></div>
+            <div class="chart-wrap"><canvas id="chart-key-usage"></canvas></div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header"><h2>Top IPs (24h)</h2></div>
+            <table class="admin-table">
+                <thead>
+                <tr>
+                    <th>IP Address</th>
+                    <th>Requests</th>
+                </tr>
+                </thead>
+                <tbody id="ips-table-body">
+                <tr><td colspan="2" class="text-secondary">Loading…</td></tr>
+                </tbody>
+            </table>
         </div>
 
     </main>
 </div>
 
-<script src="/static/otherJs/admin-dashboard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="/static/otherJs/DashboardView.js"></script>
+</body>
+</html>
