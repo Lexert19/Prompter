@@ -93,6 +93,20 @@ public class UserService implements UserDetailsService {
         userRepository.save(user);
     }
 
+    @Transactional
+    public void removeKeyFromMap(User user, String keyName) throws ValidationException {
+        Map<String, String> keys = getUserKeys(user);
+        if (keys.remove(keyName) == null) {
+            throw new ValidationException("Key not found: " + keyName);
+        }
+        this.setUserKeys(user, keys);
+        userRepository.save(user);
+    }
+
+    public List<String> getUserKeyNames(User user) {
+        return getUserKeys(user).keySet().stream().sorted().toList();
+    }
+
     public Map<String, String> getUserKeys(User user) {
         if (user.getEncryptedKeys() == null || user.getEncryptedKeys().isEmpty()) {
             return new HashMap<>();

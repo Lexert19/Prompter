@@ -9,6 +9,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import org.springframework.http.CacheControl;
+import org.springframework.util.ClassUtils;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewResolverRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -24,13 +26,26 @@ public class FreeMarkerConfig implements WebMvcConfigurer {
         registry.freeMarker();
     }
 
+
+    private static final boolean DEVTOOLS_PRESENT =
+            ClassUtils.isPresent(
+                    "org.springframework.boot.devtools.restart.Restarter", null);
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/static/**")
-                .addResourceLocations("classpath:/static/")
-                .setCacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic())
-                .resourceChain(true)
-                .addResolver(new VersionResourceResolver().addContentVersionStrategy("/**"));
+        ResourceHandlerRegistration reg = registry
+                .addResourceHandler("/static/**")
+                .addResourceLocations("classpath:/static/");
+
+        if (DEVTOOLS_PRESENT) {
+            reg.setCacheControl(CacheControl.noStore())
+                    .resourceChain(false);
+        } else {
+            reg.setCacheControl(CacheControl.maxAge(7, TimeUnit.DAYS).cachePublic())
+                    .resourceChain(true)
+                    .addResolver(new VersionResourceResolver()
+                            .addContentVersionStrategy("/**"));
+        }
     }
 
     @Bean

@@ -45,19 +45,136 @@ class AccountView{
         }
     }
 
-    openAddKeyModal() {
+    async openAddKeyModal() {
         const content = `
-            <form id="keyForm" class="d-flex flex-column">
-                <label for="keyName">${t.t("keyName")}</label>
-                <input type="text" id="keyName" name="keyName" class="mb-05" required>
-                <label for="keyValue">${t.t("keyValue")}</label>
-                <input type="text" id="keyValue" name="keyValue" class="mb-05" required>
-                <button class="rounded-1 mt-2 ms-auto" type="submit">${t.t("save")}</button>
-            </form>
+            <div class="d-flex flex-column">
+                <label class="mb-2">${t.t("savedKeys")}</label>
+                <div id="keysListContainer" class="mb-3">
+                    <p class="text-secondary small">${t.t("loadingKeys")}</p>
+                </div>
+                <hr>
+                <form id="keyForm" class="d-flex flex-column" autocomplete="off">
+                    <label for="keyName">${t.t("keyName")}</label>
+                    <input type="text" id="keyName" name="keyName" class="mb-05" required>
+                    <label for="keyValue">${t.t("keyValue")}</label>
+                    <input type="text" id="keyValue" name="keyValue" class="mb-05" required>
+                    <button class="rounded-1 mt-2 ms-auto" type="submit">${t.t("save")}</button>
+                </form>
+            </div>
         `;
-        Modal.instance().open(t.t("addApiKey"), content, (formData) => {
-            this.saveKey(formData.get('keyName'), formData.get('keyValue'));
+        Modal.instance().open(t.t("addApiKey"), content, null);
+
+        this.attachKeyFormHandler();
+        this.loadKeysIntoModal();
+    }
+
+    attachKeyFormHandler() {
+        const form = document.getElementById('keyForm');
+        if (!form) return;
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(form);
+            this.saveKey(fd.get('keyName'), fd.get('keyValue'));
         });
+    }
+
+    async loadKeysIntoModal() {
+        const container = document.getElementById('keysListContainer');
+        if (!container) return;
+        try {
+            const response = await fetchWithAuth('/api/account/keys', {
+                credentials: 'include'
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+
+            const names = Array.isArray(data) ? data : Object.keys(data);
+
+            if (!names.length) {
+                container.innerHTML = `
+                    <p class="text-secondary small">
+                        ${t.t("noKeys")}
+                    </p>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <ul class="list-unstyled mb-0">
+                    ${names.map(n => `
+                        <li class="d-flex align-items-center justify-content-between mb-2 p-2 rounded-1"
+                            style="background: rgba(255,255,255,0.05);">
+                            <span>
+                                <i class="fas fa-key me-2"></i>
+                                <strong>${escapeHtml(n)}</strong>
+                            </span>
+                            <button type="button" class="rounded-1"
+                                    data-key-name="${escapeHtml(n)}"
+                                    onclick="AccountView.instance().deleteKey(this.dataset.keyName)"
+                                    title="${t.t("delete")}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </li>
+                    `).join('')}
+                </ul>
+            `;
+        } catch (e) {
+            console.error('Failed to load key names:', e);
+            container.innerHTML = `
+                <p class="text-danger small">
+                    ${t.t("errorLoadingKeys")}
+                </p>`;
+        }
+    }
+
+    async saveKey(keyName, keyValue) {
+        if (!keyName || !keyValue) {
+            alert(t.t("fillBothFields"));
+            return;
+        }
+        try {
+            const response = await fetchWithAuth(
+                `/api/account/save-key/${encodeURIComponent(keyName)}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: keyValue,
+                }
+            );
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            Settings.instance().loadKeys();
+            this.loadKeysIntoModal();
+
+            const form = document.getElementById('keyForm');
+            if (form) form.reset();
+            document.getElementById('keyName')?.focus();
+        } catch (error) {
+            console.error('Error saving key:', error);
+            alert((t.t("errorSavingKey")) + error.message);
+        }
+    }
+
+    async deleteKey(keyName) {
+        if (!confirm(`${t.t("confirmDeleteKey")} ${keyName}?`)) return;
+        try {
+            const response = await fetchWithAuth('/api/account/delete-key', {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                credentials: 'include',
+                body: keyName,
+            });
+            if (!response.ok) {
+                const errText = await response.text().catch(() => '');
+                throw new Error(`HTTP ${response.status}${errText ? ' – ' + errText : ''}`);
+            }
+
+            Settings.instance().loadKeys();
+            this.loadKeysIntoModal();
+        } catch (e) {
+            console.error('Error deleting key:', e);
+            alert((t.t("errorDeletingKey")) + e.message);
+        }
     }
 
     openChangePasswordModal() {

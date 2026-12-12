@@ -76,7 +76,7 @@ class InputView{
         }
 
         if (!Settings.instance().communityNodeId
-            && !Settings.instance().key
+            && !Settings.instance().hasKeyFor(Settings.instance().provider)
             && !Settings.instance().useSharedKeys) {
             Modal.instance().open(
                 t.t("error"),

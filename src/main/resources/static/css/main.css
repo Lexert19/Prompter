@@ -1481,3 +1481,8 @@ input[type="number"]::-ms-spin-button {
 @media (prefers-reduced-motion: reduce) {
     .custom-checkbox, .custom-checkbox::before { transition: none; }
 }
+
+.modal-content {
+    max-height: 85vh;
+    overflow-y: auto;
+}

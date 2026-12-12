@@ -1,8 +1,10 @@
 package com.example.promptengineering.restController;
 
+import java.util.List;
 import java.util.Map;
 
 import com.example.promptengineering.entity.User;
+import com.example.promptengineering.exception.ValidationException;
 import com.example.promptengineering.model.PasswordChangeRequest;
 import com.example.promptengineering.service.AuthService;
 import org.springframework.http.ResponseEntity;
@@ -37,9 +39,26 @@ public class AccountController {
     }
 
     @GetMapping("/keys")
-    public Map<String, String> getAllKeys(@AuthenticationPrincipal User user) {
-        return userService.getUserKeys(user);
+    public List<String> getKeyNames(@AuthenticationPrincipal User user) {
+        return userService.getUserKeyNames(user);
     }
+
+    @PostMapping("/delete-key")
+    public ResponseEntity<String> deleteKey(@AuthenticationPrincipal User user,
+                                            @RequestBody String keyName)
+            throws ValidationException {
+        String trimmed = keyName == null ? "" : keyName.trim();
+        if (trimmed.isEmpty()) {
+            throw new ValidationException("Key name must not be empty");
+        }
+        userService.removeKeyFromMap(user, trimmed);
+        return ResponseEntity.ok("Key '" + trimmed + "' removed");
+    }
+
+//    @GetMapping("/keys")
+//    public Map<String, String> getAllKeys(@AuthenticationPrincipal User user) {
+//        return userService.getUserKeys(user);
+//    }
 
     @PostMapping("/change-password")
     public ResponseEntity<String> changePassword(@AuthenticationPrincipal User user,
