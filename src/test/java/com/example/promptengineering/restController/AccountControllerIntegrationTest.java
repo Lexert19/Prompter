@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.HashMap;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -86,7 +87,7 @@ public class AccountControllerIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturnAllKeysForUser() throws Exception {
+    void shouldReturnKeyNamesForUser() throws Exception {
         HashMap<String, String> keys = new HashMap<>();
         keys.put("OPENAI", "sk-openai-test");
         keys.put("ANTHROPIC", "sk-anthropic-test");
@@ -95,21 +96,55 @@ public class AccountControllerIntegrationTest extends BaseIntegrationTest {
         userRepository.save(user);
 
         mockMvc.perform(get("/api/account/keys")
-                .with(user(userService.loadUserByUsername(userEmail))))
+                        .with(user(userService.loadUserByUsername(userEmail))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.OPENAI").value("sk-openai-test"))
-                .andExpect(jsonPath("$.ANTHROPIC").value("sk-anthropic-test"));
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$", containsInAnyOrder("OPENAI", "ANTHROPIC")))
+                .andExpect(content().string(not(containsString("sk-openai-test"))))
+                .andExpect(content().string(not(containsString("sk-anthropic-test"))));
     }
 
     @Test
-    void shouldReturnEmptyMapWhenNoKeysExist() throws Exception {
+    void shouldReturnEmptyListWhenNoKeysExist() throws Exception {
         User user = userRepository.findByEmail(userEmail).orElseThrow();
         userService.setUserKeys(user, new HashMap<>());
         userRepository.save(user);
 
         mockMvc.perform(get("/api/account/keys")
-                .with(user(userService.loadUserByUsername(userEmail))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+                        .with(user(userService.loadUserByUsername(userEmail))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void shouldDeleteKeyForUser() throws Exception {
+        HashMap<String, String> keys = new HashMap<>();
+        keys.put("OPENAI", "sk-openai-test");
+        keys.put("ANTHROPIC", "sk-anthropic-test");
+        User user = userRepository.findByEmail(userEmail).orElseThrow();
+        userService.setUserKeys(user, keys);
+        userRepository.save(user);
+
+        mockMvc.perform(post("/api/account/delete-key")
+                        .with(csrf())
+                        .with(user(userService.loadUserByUsername(userEmail)))
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("OPENAI"))
+                .andExpect(status().isOk());
+
+        User updated = userRepository.findByEmail(userEmail).orElseThrow();
+        assert userService.getUserKeys(updated).containsKey("ANTHROPIC");
+        assert !userService.getUserKeys(updated).containsKey("OPENAI");
+    }
+
+    @Test
+    void shouldReturn400WhenDeletingUnknownKey() throws Exception {
+        mockMvc.perform(post("/api/account/delete-key")
+                        .with(csrf())
+                        .with(user(userService.loadUserByUsername(userEmail)))
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("DOES_NOT_EXIST"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
