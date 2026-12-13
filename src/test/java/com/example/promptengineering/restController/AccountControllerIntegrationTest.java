@@ -191,8 +191,6 @@ public class AccountControllerIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().is2xxSuccessful());
 
         User updatedUser = userRepository.findByEmail(userEmail).orElseThrow();
-
-        // assert userService.getUserKeys(updatedUser).get(keyName).isEmpty();
     }
 
     @Test

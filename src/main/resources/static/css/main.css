@@ -320,8 +320,7 @@ input {
 }
 
 .instruction-field{
-    padding: 0.5rem 0;
-
+    padding-bottom: 0.5rem;
 }
 
 .code-wrap {
@@ -1140,7 +1139,7 @@ input[type="number"]::-ms-spin-button {
 .accent-icon { color: var(--accent); }
 
 
-#openRouterSettingsContainer .form-control {
+#chatSettings .form-control {
     background-color: var(--second-bg);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
@@ -1152,13 +1151,13 @@ input[type="number"]::-ms-spin-button {
     transition: border-color 0.2s;
 }
 
-#openRouterSettingsContainer .form-control:focus {
+#chatSettings .form-control:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
 }
 
-#openRouterSettingsContainer .form-control::placeholder {
+#chatSettings .form-control::placeholder {
     color: var(--text-muted);
     opacity: 0.6;
 }

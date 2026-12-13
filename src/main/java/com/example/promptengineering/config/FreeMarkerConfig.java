@@ -20,12 +20,16 @@ import org.springframework.web.servlet.view.freemarker.FreeMarkerViewResolver;
 
 @Configuration
 public class FreeMarkerConfig implements WebMvcConfigurer {
+    @Value("${spring.freemarker.cache:true}")
+    private boolean cacheEnabled;
+
+    @Value("${spring.freemarker.settings.template_update_delay:3600}")
+    private String cacheDelay;
 
     @Override
     public void configureViewResolvers(ViewResolverRegistry registry) {
         registry.freeMarker();
     }
-
 
     private static final boolean DEVTOOLS_PRESENT =
             ClassUtils.isPresent(
@@ -49,13 +53,20 @@ public class FreeMarkerConfig implements WebMvcConfigurer {
     }
 
     @Bean
-    public FreeMarkerConfigurer freeMarkerConfigurer(@Value("${spring.freemarker.settings.template_update_delay:3600}") String delay) {
+    public FreeMarkerConfigurer freeMarkerConfigurer() {
         FreeMarkerConfigurer configure = new FreeMarkerConfigurer();
         configure.setTemplateLoaderPath("classpath:/templates");
         configure.setDefaultEncoding("UTF-8");
+
         Properties settings = new Properties();
-        settings.setProperty("template_update_delay", delay);
-        settings.setProperty("cache_storage", "strong:100");
+
+        if (cacheEnabled) {
+            settings.setProperty("template_update_delay", cacheDelay);
+            settings.setProperty("cache_storage", "strong:100");
+        } else {
+            settings.setProperty("template_update_delay", "0");
+        }
+
         configure.setFreemarkerSettings(settings);
         return configure;
     }
@@ -64,5 +75,6 @@ public class FreeMarkerConfig implements WebMvcConfigurer {
     public void configureFreeMarkerViewResolver(FreeMarkerViewResolver resolver) {
         resolver.setContentType("text/html;charset=UTF-8");
         resolver.setSuffix(".ftl");
+        resolver.setCache(cacheEnabled);
     }
 }
