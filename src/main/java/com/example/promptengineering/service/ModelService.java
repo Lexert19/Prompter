@@ -1,5 +1,6 @@
 package com.example.promptengineering.service;
 
+import com.example.promptengineering.dto.CatalogModelDto;
 import com.example.promptengineering.dto.ModelDto;
 import com.example.promptengineering.entity.Model;
 import com.example.promptengineering.entity.User;
@@ -23,19 +24,21 @@ import java.util.Optional;
 @Service
 @Slf4j
 public class ModelService {
+    private static final String CATALOG_STRATEGY = "OPENAI";
+    private static final String CATALOG_MODEL_TYPE = "chat";
+
     private final UserRepository userRepository;
     private final ModelRepository modelRepository;
-    private final ObjectMapper objectMapper;
+    private final ModelCatalogService catalogService;
     private final int maxModelsPerUser;
     private final String adminEmail;
 
-    public ModelService(UserRepository userRepository, ModelRepository modelRepository,
-            ObjectMapper objectMapper,
-            @Value("${app.max.models.per.user}") int maxModelsPerUser,
-            @Value("${admin.email}") String adminEmail) {
+    public ModelService(UserRepository userRepository, ModelRepository modelRepository, ModelCatalogService catalogService,
+                        @Value("${app.max.models.per.user}") int maxModelsPerUser,
+                        @Value("${admin.email}") String adminEmail) {
         this.userRepository = userRepository;
         this.modelRepository = modelRepository;
-        this.objectMapper = objectMapper;
+        this.catalogService = catalogService;
         this.maxModelsPerUser = maxModelsPerUser;
         this.adminEmail = adminEmail;
     }
@@ -46,6 +49,35 @@ public class ModelService {
 
     public List<Model> getGlobalModels() {
         return this.modelRepository.findByGlobal(true);
+    }
+
+    @Transactional
+    public Model addUserModelFromCatalog(String catalogId, User user) throws ValidationException {
+        CatalogModelDto catalogDto = catalogService.findById(catalogId)
+                .orElseThrow(() -> new ValidationException("Model not found in catalog: " + catalogId));
+
+        Model model = new Model();
+        model.setName(catalogDto.id());
+        model.setText(catalogDto.name());
+        model.setProvider(catalogDto.provider());
+        model.setUrl(ModelCatalogService.CHAT_COMPLETIONS_URL);
+        model.setType(catalogDto.type());
+        model.setPointsPerInput(catalogDto.promptPrice());
+        model.setPointsPerOutput(catalogDto.completionPrice());
+        model.setUser(user);
+
+        return modelRepository.save(model);
+    }
+
+    private Model toUserModel(CatalogModelDto catalogModel, User user) {
+        Model model = new Model(catalogModel.name(), catalogModel.description(),
+                ModelCatalogService.PROVIDER, ModelCatalogService.CHAT_COMPLETIONS_URL,
+                CATALOG_MODEL_TYPE, user);
+        model.setGlobal(false);
+        model.setProviderStrategy(Strategy.fromString(CATALOG_STRATEGY));
+        model.setPointsPerInput(catalogModel.promptPrice());
+        model.setPointsPerOutput(catalogModel.completionPrice());
+        return model;
     }
 
     public User addUserModel(ModelDto modelDto, User user) throws ValidationException {
@@ -83,57 +115,6 @@ public class ModelService {
     }
     public Optional<Model> getModel(Long id) {
         return modelRepository.findById(id);
-    }
-
-    @Transactional
-    public void loadDefaultModelsFromJson() {
-        try {
-            InputStream is = getClass().getResourceAsStream("/default-models.json");
-            List<ModelDto> defaultModels = objectMapper.readValue(is,
-                    new TypeReference<>() {
-                    });
-            User adminUser = userRepository.findByEmail(adminEmail)
-                    .orElseThrow(() -> new IllegalStateException("Admin user not found"));
-
-            for (ModelDto dto : defaultModels) {
-                Optional<Model> existingOpt = modelRepository.findByUuid(dto.getUuid());
-                if (existingOpt.isEmpty()) {
-                    existingOpt = modelRepository.findByProviderAndNameAndGlobalTrue(
-                            dto.getProvider(), dto.getName());
-                }
-
-                if (existingOpt.isPresent()) {
-                    Model model = existingOpt.get();
-                    applyDtoToModel(model, dto);
-                    model.setGlobal(true);
-                    modelRepository.save(model);
-                    log.debug("Updated model: {} ({})", dto.getName(), dto.getProvider());
-                } else {
-                    Model model = new Model(dto.getUuid(), dto.getName(), dto.getText(),
-                            dto.getProvider(), dto.getUrl(), true, dto.getType(),
-                            dto.getPointsPerInput(), dto.getPointsPerOutput(), adminUser,
-                            Strategy.fromString(dto.getProviderStrategy() != null
-                                    ? dto.getProviderStrategy()
-                                    : dto.getProvider()));
-                    modelRepository.save(model);
-                    log.info("Added model: {} ({})", dto.getName(), dto.getProvider());
-                }
-            }
-        } catch (IOException e) {
-            log.error("Failed to load default models", e);
-        }
-    }
-
-    private void applyDtoToModel(Model model, ModelDto dto) {
-        model.setName(dto.getName());
-        model.setText(dto.getText());
-        model.setProvider(dto.getProvider());
-        model.setProviderStrategy(Strategy.fromString(dto.getProviderStrategy()));
-        model.setUrl(dto.getUrl());
-        model.setType(dto.getType());
-        model.setPointsPerInput(dto.getPointsPerInput());
-        model.setPointsPerOutput(dto.getPointsPerOutput());
-        model.setUuid(dto.getUuid());
     }
 
 }

@@ -59,7 +59,6 @@
         </label>
     </div>
     <div id="openRouterSettingsContainer">
-
         <div class="instruction-field checkbox-container">
             <label class="checkbox-container">
                 <input type="checkbox" id="openRouterAllowFallbacks" name="openRouterAllowFallbacks">
@@ -69,7 +68,6 @@
         </div>
         <div id="advancedOptionsContainer"></div>
     </div>
-
     <div class="instruction-field ">
         <label for="temperature">
             <span><@spring.message "settings.temperature" /></span>

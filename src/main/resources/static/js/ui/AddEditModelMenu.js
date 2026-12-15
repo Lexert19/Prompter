@@ -81,11 +81,19 @@ class AddEditModelMenu {
     }
 
     providerOptions(selected = '') {
-        const keys = Object.keys(Settings.instance().keys || {});
-        let options = '<option value="" disabled>'+t.t("selectProvider")+'</option>';
-        keys.forEach(key => {
-            options += `<option value="${key}" ${key === selected ? 'selected' : ''}>${key}</option>`;
+        const availableProviders = Array.from(Settings.instance().keyNames || []);
+
+        if (selected && !availableProviders.includes(selected.toUpperCase())) {
+            availableProviders.push(selected.toUpperCase());
+        }
+
+        let options = `<option value="" disabled ${!selected ? 'selected' : ''}>${t.t("selectProvider")}</option>`;
+
+        availableProviders.forEach(key => {
+            const isSelected = key.toUpperCase() === selected.toUpperCase();
+            options += `<option value="${key}" ${isSelected ? 'selected' : ''}>${key}</option>`;
         });
+
         return options;
     }
 
