@@ -52,14 +52,15 @@ public class WebSearchTool implements ToolExecutor {
     @PostConstruct
     void register() {
         registry.register(new ToolDefinition(name(),
-                "Searches the web. Returns top results: title, url, snippet.",
-                Map.of("type", "object", "properties",
-                        Map.of("query",
-                                Map.of("type", "string", "description", "search query"),
-                                "max_results",
-                                Map.of("type", "integer", "default", DEFAULT_MAX_RESULTS,
-                                        "minimum", 1, "maximum", MAX_RESULTS_LIMIT)),
-                        "required", List.of("query"))),
+                        "Searches the web using the Tavily Search API. Returns top results: title, url, snippet. "
+                                + "Requires a " + TOOL_PROVIDER + " API key configured in account settings.",
+                        Map.of("type", "object", "properties",
+                                Map.of("query",
+                                        Map.of("type", "string", "description", "search query"),
+                                        "max_results",
+                                        Map.of("type", "integer", "default", DEFAULT_MAX_RESULTS,
+                                                "minimum", 1, "maximum", MAX_RESULTS_LIMIT)),
+                                "required", List.of("query"))),
                 this);
     }
 
