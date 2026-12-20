@@ -109,10 +109,6 @@ public class WebSearchTool implements ToolExecutor {
     }
 
     private String resolveApiKey(User user) {
-        if (user == null) {
-            throw new IllegalStateException(
-                    "web_search: missing user context for API key resolution");
-        }
         String userKey = userService.getUserKeys(user).get(TOOL_PROVIDER);
         if (userKey == null || userKey.isBlank()) {
             throw new IllegalStateException("web_search: missing API key for "
