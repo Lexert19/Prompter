@@ -12,6 +12,11 @@ class Message {
         this.images = images;
         this.citations = [];
         this.stats = null;
+        this.reasoning = "";
+    }
+
+    appendReasoning(text) {
+        this.reasoning += text;
     }
 
     addCitations(list) {

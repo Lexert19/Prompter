@@ -405,8 +405,6 @@ class HtmlParser {
     renderChanges() {
         if (!this.rootElement) return;
         const chatContainer = document.getElementById('chatMessages') || this.rootElement.closest('.chat-messages');
-        const prevScrollHeight = chatContainer?.scrollHeight || 0;
-        const prevScrollTop = chatContainer?.scrollTop || 0;
 
         const newMap = new Map(this.blocks.map(b => [b.id, b]));
         this._removeStaleBlocks(newMap);

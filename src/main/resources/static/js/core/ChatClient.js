@@ -29,6 +29,11 @@ class ChatClient {
         const messageView = new MessageView(this.currentMessage);
         this.outputInput = messageView.createHtmlElement(Chat.instance().chatMessages);
         this.parser.setRootElement(this.outputInput);
+        this.thinkingEl = document.getElementById(`thinking-${this.currentMessage.id}`);
+        this.thinkingContentEl = this.thinkingEl?.querySelector('.thinking-content');
+        this.thinkingTextNode = null;
+        this.pendingReasoning = '';
+        this._reasoningRaf = null;
     }
 
     buildSessionRequest(userMessage) {
@@ -183,27 +188,29 @@ class ChatClient {
         switch (eventType) {
             case 'token':
                 if (data.text) {
-                    let chunk = data.text;
+                    let parserChunk = data.text;
                     if (this.firstReason === true) {
-                        chunk = "\n</think>\n" + chunk;
+                        parserChunk = "\n</think>\n" + parserChunk;
                         this.firstReason = false;
                     }
-                    this.streamCharCount += chunk.length;
-                    this.parser.parse(chunk);
-                    this.currentMessage.appendText(chunk);
+                    this.streamCharCount += data.text.length;
+                    this.parser.parse(parserChunk);
+                    this.currentMessage.appendText(data.text);
                 }
                 break;
 
             case 'reasoning':
                 if (data.text) {
-                    let chunk = data.text;
-                    if (this.firstReason === false) {
-                        chunk = "\n<think>\n" + chunk;
-                        this.firstReason = true;
+                    this.streamCharCount += data.text.length;
+                    this.currentMessage.appendReasoning(data.text);
+                    this.pendingReasoning += data.text;
+
+                    if (!this._reasoningRaf) {
+                        this._reasoningRaf = requestAnimationFrame(() => {
+                            this._reasoningRaf = null;
+                            this._flushReasoning();
+                        });
                     }
-                    this.streamCharCount += chunk.length;
-                    this.parser.parse(chunk);
-                    this.currentMessage.appendText(chunk);
                 }
                 break;
             case 'citations':
@@ -299,6 +306,22 @@ class ChatClient {
             this.abortController = null;
             InputView.instance().setIsBlocked(false);
             if (this.currentMessage) this.currentMessage.end = Date.now();
+        }
+    }
+
+    _flushReasoning() {
+        if (!this.pendingReasoning || !this.thinkingContentEl) return;
+        if (!this.thinkingTextNode) {
+            this.thinkingEl.style.display = 'block';
+            this.thinkingTextNode = document.createTextNode('');
+            this.thinkingContentEl.appendChild(this.thinkingTextNode);
+        }
+        this.thinkingTextNode.appendData(this.pendingReasoning);
+        this.pendingReasoning = '';
+
+        const chatContainer = Chat.instance().chatMessages;
+        if (chatContainer && !ChatView.instance().shouldAutoScroll) {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
         }
     }
 

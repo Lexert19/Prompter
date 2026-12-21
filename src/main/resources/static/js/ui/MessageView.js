@@ -12,16 +12,28 @@ class MessageView{
             const seconds = (durationMs / 1000).toFixed(1);
             duration = `${seconds} s`;
         }
+
+
         if (this.message.role === "assistant") {
             tpsDisplay = ` | ${this.message.getTps()} tps`;
         }
 
         let htmlContent = "";
-        if(this.message.role === "assistant"){
-            htmlContent = ChatClient.instance().parser.parseToHtml(this.message.getText());
+        if (this.message.role === "assistant") {
+            const htmlSource = this.message.reasoning
+                ? `${this.message.getText()}`
+                : this.message.getText();
+            htmlContent = ChatClient.instance().parser.parseToHtml(htmlSource);
         }else{
             htmlContent = escapeHtml(this.message.getText());
         }
+
+        const thinkingText = this.message.reasoning || '';
+        const thinkingHtml = `
+            <div class="thinking" id="thinking-${this.message.id}" style="cursor:pointer; display:${thinkingText ? 'block' : 'none'}">
+                <button class="clear-button p-0 bg-transparent"><h4>Thinking:</h4></button>
+                <p class="thinking-content show" style="max-height:none">${escapeHtml(thinkingText)}</p>
+            </div>`;
 
         var htmlMessage = `
             <div id="${this.message.id}" class="message ${this.message.role}">
@@ -36,6 +48,7 @@ class MessageView{
                 </div>
                 ${this.message.getHtmlImages()}
                 ${this.message.getHtmlFiles()}
+                ${thinkingHtml}
                 <div id="input-${this.message.id}" class="code-wrap">${htmlContent}</div>
                 <div class="citations-strip mt-1" id="citations-${this.message.id}">
                     ${this.renderCitations()}

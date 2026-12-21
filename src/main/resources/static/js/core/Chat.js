@@ -171,13 +171,9 @@ class Chat {
                     continue;
                 }
 
-                let displayText = m.text || '';
-                if (m.reasoning) {
-                    displayText = `<think>\n${m.reasoning}\n</think>\n` + displayText;
-                }
-
-                const msg = new Message(m.role, displayText,
+                const msg = new Message(m.role, m.text || '',
                     m.images || [], m.documents || []);
+                msg.reasoning = m.reasoning || '';
                 msg.id    = m.id;
                 msg.start = m.start;
                 msg.end   = m.end;
