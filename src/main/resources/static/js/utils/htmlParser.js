@@ -85,11 +85,9 @@ class HtmlParser {
         this.incompleteLine = parts.pop() || '';
 
         for (const text of parts) {
-            const prev = this.lines[this.lines.length - 1] || { text: "", mode: "" };
-            this.lines.push({
-                text,
-                mode: this.getLineMode(prev.mode, text)
-            });
+            const prev = this.lines[this.lines.length - 1] || { text: "", mode: "", fenceStack: [] };
+            const { mode, fenceStack } = this.getLineState(prev, text);
+            this.lines.push({ text, mode, fenceStack });
         }
 
         this.updateBlocks();
@@ -101,46 +99,81 @@ class HtmlParser {
         this.lines = [];
         for (let i = 0; i < parts.length; i++) {
             const text = parts[i];
-            const prevMode = i === 0 ? "" : this.lines[i - 1].mode;
-            this.lines.push({
-                text,
-                mode: this.getLineMode(prevMode, text)
-            });
+            const prev = i === 0
+                ? { text: "", mode: "", fenceStack: [] }
+                : this.lines[i - 1];
+            const { mode, fenceStack } = this.getLineState(prev, text);
+            this.lines.push({ text, mode, fenceStack });
         }
         this.incompleteLine = '';
     }
 
     getLineMode(prevMode, text) {
-        const trimmed = text.trim();
-        const codeDelim = /^ *```/;
+        return this.getLineState({ mode: prevMode, fenceStack: [] }, text).mode;
+    }
 
-        const inCode = prevMode === 'START_CODE' || prevMode === 'CODE';
+    getLineState(prev, text) {
+        const prevMode = prev?.mode || "";
+        const prevStack = prev?.fenceStack || [];
+        const trimmed = text.trim();
+
+        const fenceMatch = text.match(/^ *(`{3,})(.*)$/);
+        const inCode = prevStack.length > 0;
         const inThinking = prevMode === 'START_THINKING' || prevMode === 'THINKING';
 
         if (inCode) {
-            if (codeDelim.test(text)) return "STOP_CODE";
-            return "CODE";
+            if (fenceMatch) {
+                const tickLen = fenceMatch[1].length;
+                const info = fenceMatch[2].trim();
+                const topLen = prevStack[prevStack.length - 1];
+
+                if (info === '' && tickLen >= topLen) {
+                    const nextStack = [...prevStack];
+                    while (nextStack.length > 0 && nextStack[nextStack.length - 1] < tickLen) {
+                        nextStack.pop();
+                    }
+                    if (nextStack.length > 0 && nextStack[nextStack.length - 1] <= tickLen) {
+                        nextStack.pop();
+                    }
+
+                    return nextStack.length === 0
+                        ? { mode: "STOP_CODE", fenceStack: [] }
+                        : { mode: "CODE", fenceStack: nextStack };
+                }
+
+                if (info !== '' && !info.includes('`')) {
+                    return { mode: "CODE", fenceStack: [...prevStack, tickLen] };
+                }
+            }
+            return { mode: "CODE", fenceStack: prevStack };
         }
 
         if (inThinking) {
-            if (/^<\/think>\s*$/.test(trimmed)) return "STOP_THINKING";
-            return "THINKING";
+            if (/^<\/think>\s*$/.test(trimmed)) {
+                return { mode: "STOP_THINKING", fenceStack: [] };
+            }
+            return { mode: "THINKING", fenceStack: [] };
         }
 
-        if (/^<think>\s*$/.test(trimmed)) return "START_THINKING";
-        if (codeDelim.test(text)) return "START_CODE";
+        if (/^<think>\s*$/.test(trimmed)) {
+            return { mode: "START_THINKING", fenceStack: [] };
+        }
 
-        if (text.startsWith("###") || text.startsWith("##")) return "HEADER3";
-        if (text.startsWith("---")) return "LINE";
-        if (text.startsWith("|")) return "ROW";
+        if (fenceMatch && !fenceMatch[2].includes('`')) {
+            return { mode: "START_CODE", fenceStack: [fenceMatch[1].length] };
+        }
 
-        if (text.startsWith("        *") || text.startsWith("        -")) return "LISTITEM3";
-        if (text.startsWith("    *") || text.startsWith("    -")) return "LISTITEM2";
-        if (text.startsWith("     -")) return "LISTITEM3DEEPSEEK";
-        if (text.startsWith("   -")) return "LISTITEM2DEEPSEEK";
-        if (text.startsWith("* ") || text.startsWith("- ")) return "LISTITEM";
+        let mode = "NORMAL";
+        if (text.startsWith("###") || text.startsWith("##")) mode = "HEADER3";
+        else if (text.startsWith("---")) mode = "LINE";
+        else if (text.startsWith("|")) mode = "ROW";
+        else if (text.startsWith("        *") || text.startsWith("        -")) mode = "LISTITEM3";
+        else if (text.startsWith("    *") || text.startsWith("    -")) mode = "LISTITEM2";
+        else if (text.startsWith("     -")) mode = "LISTITEM3DEEPSEEK";
+        else if (text.startsWith("   -")) mode = "LISTITEM2DEEPSEEK";
+        else if (text.startsWith("* ") || text.startsWith("- ")) mode = "LISTITEM";
 
-        return "NORMAL";
+        return { mode, fenceStack: [] };
     }
 
     updateBlocks() {
@@ -152,8 +185,8 @@ class HtmlParser {
         }
 
         if (this.incompleteLine) {
-            const prev = this.lines[this.lines.length - 1] || { text: "", mode: "" };
-            const pendingMode = this.getLineMode(prev.mode, this.incompleteLine);
+            const prev = this.lines[this.lines.length - 1] || { text: "", mode: "", fenceStack: [] };
+            const { mode: pendingMode } = this.getLineState(prev, this.incompleteLine);
             this._applyLine({ text: this.incompleteLine, mode: pendingMode }, true);
         }
 
@@ -178,7 +211,7 @@ class HtmlParser {
                     id: this.nextBlockId++,
                     type: 'CODE',
                     content: '',
-                    language: line.text.replace(/```/, '').trim() || null,
+                    language: line.text.replace(/^ *`+/, '').trim() || null,
                     closed: false
                 });
                 break;
