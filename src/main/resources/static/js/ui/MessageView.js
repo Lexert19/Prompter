@@ -32,7 +32,7 @@ class MessageView{
         const thinkingHtml = `
             <div class="thinking" id="thinking-${this.message.id}" style="cursor:pointer; display:${thinkingText ? 'block' : 'none'}">
                 <button class="clear-button p-0 bg-transparent"><h4>Thinking:</h4></button>
-                <p class="thinking-content show" style="max-height:none">${escapeHtml(thinkingText)}</p>
+                <p class="thinking-content" style="max-height:70px">${escapeHtml(thinkingText)}</p>
             </div>`;
 
         var htmlMessage = `

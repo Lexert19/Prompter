@@ -287,9 +287,10 @@ class HtmlParser {
             case 'RAW':
                 withoutHtmlContent = this.escapeHtml(block.content);
                 return `${withoutHtmlContent}`;
-            case 'THINKING':
+            case 'THINKING': {
                 const domId = `${this.randomId}-${block.id}`;
-                return `<div class="thinking" style="cursor:pointer"><button class="clear-button p-0 bg-transparent" data-thinking-toggle="${block.id}"><h4>Thinking:</h4></button><p class="thinking-content show" id="thinkingContent-${domId}" style="max-height:none">${this.escapeHtml(block.content)}</p></div>\n`;
+                return `<div class="thinking" style="cursor:pointer"><button class="clear-button p-0 bg-transparent" data-thinking-toggle="${block.id}"><h4>Thinking:</h4></button><p class="thinking-content" id="thinkingContent-${domId}" style="max-height:70px">${this.escapeHtml(block.content)}</p></div>\n`;
+            }
             case 'CODE': {
                 const langClass = block.language ? ` class="language-${block.language}"` : '';
                 const copyLabel = (typeof t !== 'undefined' && t.t) ? t.t('copy') : 'Copy';
@@ -344,7 +345,7 @@ class HtmlParser {
         const el = contentElOverride;
         if (!el) return;
 
-        const isCollapsed = this._collapsedElements.has(el);
+        const isCollapsed = !el.classList.contains("show");
 
         if (isCollapsed) {
             this._collapsedElements.delete(el);
@@ -388,7 +389,7 @@ class HtmlParser {
             if (newBlock.type === 'THINKING') {
                 const contentEl = existingElement.querySelector('.thinking-content');
                 if (contentEl) {
-                    const isCollapsed = this._collapsedElements.has(contentEl);
+                    const isCollapsed = !contentEl.classList.contains("show");
                     contentEl.innerHTML = this.escapeHtml(newBlock.content);
 
                     if (isCollapsed) {

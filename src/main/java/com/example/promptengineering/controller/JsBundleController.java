@@ -9,6 +9,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 @Controller
@@ -19,13 +20,22 @@ public class JsBundleController {
 
     @GetMapping("/js/bundle-{version}.js")
     public ResponseEntity<byte[]> bundle(@PathVariable String version) {
-        if (!version.equals(bundleService.getVersion())) {
+        JsBundleService.BundleSnapshot snapshot = bundleService.getSnapshot();
+        if (!version.equals(snapshot.version())) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok()
-                .contentType(new MediaType("text", "javascript", java.nio.charset.StandardCharsets.UTF_8))
-                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
-                .eTag("\"" + version + "\"")
-                .body(bundleService.getBundle());
+
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
+                .contentType(new MediaType("text", "javascript", StandardCharsets.UTF_8));
+
+        if (bundleService.isCacheEnabled()) {
+            response
+                    .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
+                    .eTag("\"" + snapshot.version() + "\"");
+        } else {
+            response.cacheControl(CacheControl.noStore());
+        }
+
+        return response.body(snapshot.bundle());
     }
 }
