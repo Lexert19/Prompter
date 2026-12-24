@@ -19,7 +19,7 @@ class Settings {
         this.system = "";
         this.systemSwitch = false;
         this.project = "";
-        this.projectsSwitch = false;
+        this.projectSwitch = false;
         this.activeHistory = false;
         this.thinkingEffort = "normal"
         this.useSharedKeys = false;
@@ -120,23 +120,6 @@ class Settings {
         this.save();
     }
 
-    // changeModel(event) {
-    //     const selectedModel = Settings.instance().models.find(
-    //         (model) => model.name === event.target.value
-    //     );
-    //     if (selectedModel) {
-    //         Settings.instance().model = selectedModel.name;
-    //         Settings.instance().provider = selectedModel.provider;
-    //         Settings.instance().providerStrategy = selectedModel.providerStrategy || selectedModel.provider;
-    //         Settings.instance().url = selectedModel.url;
-    //         Settings.instance().type = selectedModel.type;
-    //         Settings.instance().key = Settings.instance().keys[selectedModel.provider];
-    //     }
-    //     this.save();
-    // }
-
-
-
     initModels() {
         this.chatSettings = document.getElementById("chatSettings");
         this.chatSettings.classList.add("active");
@@ -166,36 +149,10 @@ class Settings {
 
     initUI() {
         document.getElementById("memory").checked = this.memory;
-        //document.getElementById("chatHistoryInput").checked = this.activeHistory;
         document.getElementById("temperature").value = this.temperature * 100;
         document.getElementById("useSharedKeys").checked = this.useSharedKeys;
     }
 
-    // loadKeys() {
-    //     fetchWithAuth("/api/account/keys", {
-    //         method: "GET",
-    //         headers: {
-    //             "Content-Type": "application/json",
-    //         },
-    //         credentials: "include",
-    //     })
-    //         .then((response) => {
-    //         if (!response.ok) {
-    //             throw new Error("Failed to fetch keys: " + response.statusText);
-    //         }
-    //         return response.json();
-    //     })
-    //         .then((keys) => {
-    //         this.keys = Object.fromEntries(
-    //             Object.entries(keys).map(([providerName, apiToken]) => [providerName.toUpperCase(), apiToken])
-    //         );
-    //
-    //         this.key = this.provider ? (this.keys[this.provider.toUpperCase()] || "") : "";
-    //     })
-    //         .catch((error) => {
-    //         console.error("Error loading keys:", error);
-    //     });
-    // }
     loadKeys() {
         fetchWithAuth("/api/account/keys", {
             method: "GET",

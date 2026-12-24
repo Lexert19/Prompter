@@ -5,8 +5,6 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.Map;
@@ -17,34 +15,34 @@ import static org.assertj.core.api.Assertions.*;
 @TestPropertySource(properties = "tools.fetch.ssrf-protection.enabled=false")
 class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
 
-    static WireMockServer wm;
+    static WireMockServer wireMockServer;
 
     @Autowired
     FetchUrlTool tool;
 
     @BeforeAll
     static void start() {
-        wm = new WireMockServer(0);
-        wm.start();
+        wireMockServer = new WireMockServer(0);
+        wireMockServer.start();
     }
 
     @AfterAll
     static void stop() {
-        wm.stop();
+        wireMockServer.stop();
     }
 
     @BeforeEach
     void reset() {
-        wm.resetAll();
+        wireMockServer.resetAll();
     }
 
     private String url(String path) {
-        return wm.baseUrl() + path;
+        return wireMockServer.baseUrl() + path;
     }
 
     @Test
     void fetchesAndExtractsReadableText() throws Exception {
-        wm.stubFor(get("/article").willReturn(ok("""
+        wireMockServer.stubFor(get("/article").willReturn(ok("""
                 <html><head>
                   <title>t</title>
                   <script>var secret = 'nope';</script>
@@ -62,14 +60,14 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
         assertThat(out).doesNotContain("secret", "color:red", "nope");
         assertThat(out).doesNotContain("\n", "  ");
 
-        wm.verify(getRequestedFor(urlEqualTo("/article"))
+        wireMockServer.verify(getRequestedFor(urlEqualTo("/article"))
                 .withHeader("User-Agent", containing("PromptEngineeringBot")));
     }
 
     @Test
     void truncatesToMaxChars() throws Exception {
         String body = "x".repeat(50_000);
-        wm.stubFor(get("/big").willReturn(html("<html><body>" + body + "</body></html>")));
+        wireMockServer.stubFor(get("/big").willReturn(html("<html><body>" + body + "</body></html>")));
 
         String out = tool.execute(Map.of("url", url("/big"), "max_chars", 1000));
 
@@ -79,7 +77,7 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void clampsMaxCharsToBounds() throws Exception {
-        wm.stubFor(get("/page").willReturn(html("<html><body>" + "a".repeat(30_000) + "</body></html>")));
+        wireMockServer.stubFor(get("/page").willReturn(html("<html><body>" + "a".repeat(30_000) + "</body></html>")));
 
         String out = tool.execute(Map.of("url", url("/page"), "max_chars", 999_999));
         assertThat(out).hasSize(20_001);
@@ -87,7 +85,7 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void defaultsMaxCharsWhenMissing() throws Exception {
-        wm.stubFor(get("/p").willReturn(html("<html><body>" + "a".repeat(20_000) + "</body></html>")));
+        wireMockServer.stubFor(get("/p").willReturn(html("<html><body>" + "a".repeat(20_000) + "</body></html>")));
 
         String out = tool.execute(Map.of("url", url("/p")));
         assertThat(out).hasSize(8_001);
@@ -95,20 +93,20 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void followsRedirects() throws Exception {
-        wm.stubFor(get("/old").willReturn(aResponse().withStatus(301)
+        wireMockServer.stubFor(get("/old").willReturn(aResponse().withStatus(301)
                 .withHeader("Location", "/new")));
-        wm.stubFor(get("/new").willReturn(html("<html><body>final content</body></html>")));
+        wireMockServer.stubFor(get("/new").willReturn(html("<html><body>final content</body></html>")));
 
         String out = tool.execute(Map.of("url", url("/old")));
 
         assertThat(out).contains("final content");
-        wm.verify(1, getRequestedFor(urlEqualTo("/old")));
-        wm.verify(1, getRequestedFor(urlEqualTo("/new")));
+        wireMockServer.verify(1, getRequestedFor(urlEqualTo("/old")));
+        wireMockServer.verify(1, getRequestedFor(urlEqualTo("/new")));
     }
 
     @Test
-    void failsOnTooManyRedirects() throws Exception {
-        wm.stubFor(get("/loop").willReturn(aResponse().withStatus(302)
+    void failsOnTooManyRedirects() {
+        wireMockServer.stubFor(get("/loop").willReturn(aResponse().withStatus(302)
                 .withHeader("Location", "/loop")));
 
         var ex = catchThrowable(() -> tool.execute(Map.of("url", url("/loop"))));
@@ -118,7 +116,7 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void surfacesHttpErrorStatus() {
-        wm.stubFor(get("/bad").willReturn(aResponse().withStatus(500).withBody("boom")));
+        wireMockServer.stubFor(get("/bad").willReturn(aResponse().withStatus(500).withBody("boom")));
 
         var ex = catchThrowable(() -> tool.execute(Map.of("url", url("/bad"))));
         assertThat(ex).isInstanceOf(IllegalStateException.class)
@@ -127,7 +125,7 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void rejectsBinaryContentType() {
-        wm.stubFor(get("/img").willReturn(aResponse().withStatus(200)
+        wireMockServer.stubFor(get("/img").willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "image/png")
                 .withBody(new byte[]{(byte) 0x89, 'P', 'N', 'G'})));
 
@@ -138,7 +136,7 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
 
     @Test
     void acceptsPlainTextAndJson() throws Exception {
-        wm.stubFor(get("/txt").willReturn(aResponse().withStatus(200)
+        wireMockServer.stubFor(get("/txt").willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "text/plain; charset=utf-8")
                 .withBody("zażółć gęślą jaźń")));
 
@@ -149,7 +147,7 @@ class FetchUrlToolIntegrationTest extends BaseIntegrationTest {
     @Test
     void respectsCharsetFromContentType() throws Exception {
         byte[] iso = "Zażółć".getBytes(java.nio.charset.Charset.forName("ISO-8859-2"));
-        wm.stubFor(get("/iso").willReturn(aResponse().withStatus(200)
+        wireMockServer.stubFor(get("/iso").willReturn(aResponse().withStatus(200)
                 .withHeader("Content-Type", "text/plain; charset=ISO-8859-2")
                 .withBody(iso)));
 

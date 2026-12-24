@@ -12,6 +12,7 @@ import com.example.promptengineering.repository.ProjectRepository;
 import com.example.promptengineering.repository.UserFileRepository;
 import com.example.promptengineering.repository.UserRepository;
 import com.example.promptengineering.service.EmbeddingService;
+import com.example.promptengineering.service.ProjectService;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -36,123 +37,67 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/projects")
 public class ProjectController {
 
-    private final ProjectRepository projectRepository;
-    private final EmbeddingService embeddingService;
-    private final UserFileRepository userFileRepository;
+    private final ProjectService projectService;
 
-    @Autowired
-    public ProjectController(ProjectRepository projectRepository,
-            UserRepository userRepository, EmbeddingService embeddingService,
-            UserFileRepository userFileRepository) {
-        this.projectRepository = projectRepository;
-        this.embeddingService = embeddingService;
-        this.userFileRepository = userFileRepository;
+    public ProjectController(ProjectService projectService) {
+        this.projectService = projectService;
     }
 
     @PostMapping("/create")
     public ResponseEntity<ProjectResponse> createProject(@AuthenticationPrincipal User user,
                                                          @Valid @RequestBody CreateProjectDTO dto) {
-
-        Project project = new Project();
-        project.setName(dto.name());
-        project.setUser(user);
-
-        Project savedProject = projectRepository.save(project);
-        ProjectResponse projectResponse = new ProjectResponse(savedProject.getId(),
-                savedProject.getName(), new ArrayList<>());
-
-        return ResponseEntity.ok(projectResponse);
+        Project saved = projectService.createProject(user, dto.name());
+        return ResponseEntity.ok(
+                new ProjectResponse(saved.getId(), saved.getName(), new ArrayList<>()));
     }
 
     @GetMapping("/{projectId}")
     public ResponseEntity<ProjectResponse> getProject(@AuthenticationPrincipal User user,
                                                       @PathVariable Long projectId) {
-
-        Project project = projectRepository.findByIdAndUser(projectId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Project not found"));
-
-        List<UserFileDTO> files = userFileRepository.findByProject(project).stream()
-                .map(UserFileDTO::fromEntity).collect(Collectors.toList());
-
-        ProjectResponse projectResponse = new ProjectResponse(project.getId(),
-                project.getName(), files);
-        return ResponseEntity.ok(projectResponse);
+        Project project = projectService.getProject(projectId, user);
+        List<UserFileDTO> files = projectService.getProjectFiles(projectId, user).stream()
+                .map(UserFileDTO::fromEntity).toList();
+        return ResponseEntity.ok(
+                new ProjectResponse(project.getId(), project.getName(), files));
     }
 
     @GetMapping
     public ResponseEntity<List<ProjectResponse>> getUserProjects(@AuthenticationPrincipal User user) {
-        List<Project> projects = projectRepository.findAllByUser(user);
-
-        List<ProjectResponse> projectResponses = projects
-                .stream().map(project -> new ProjectResponse(project.getId(),
-                        project.getName(), new ArrayList<>()))
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(projectResponses);
+        List<ProjectResponse> list = projectService.getUserProjects(user).stream()
+                .map(p -> new ProjectResponse(p.getId(), p.getName(), new ArrayList<>()))
+                .toList();
+        return ResponseEntity.ok(list);
     }
 
     @PostMapping("/{projectId}/files")
     public ResponseEntity<ProjectResponse> addFileToProject(@AuthenticationPrincipal User user,
                                                             @PathVariable Long projectId,
-                                                            @RequestBody java.util.Map<String, Long> payload) {
-
-        Project project = projectRepository.findByIdAndUser(projectId, user)
-                .orElseThrow(() -> new ProjectNotFoundException(projectId));
-
+                                                            @RequestBody Map<String, Long> payload) {
         Long fileId = payload.get("fileId");
         if (fileId == null) {
             return ResponseEntity.badRequest().build();
         }
-
-        embeddingService.addFileToProject(project, fileId, user);
-
-        Project updatedProject = projectRepository.findByIdAndUser(projectId, user)
-                .orElseThrow(() -> new ProjectNotFoundException(projectId));
-
-        List<UserFileDTO> files = userFileRepository.findByProject(updatedProject)
-                .stream().map(UserFileDTO::fromEntity).collect(Collectors.toList());
-
-        return ResponseEntity.ok(new ProjectResponse(updatedProject.getId(),
-                updatedProject.getName(), files));
+        Project project = projectService.getProject(projectId, user);
+        List<UserFileDTO> files = projectService.addFile(projectId, fileId, user).stream()
+                .map(UserFileDTO::fromEntity).toList();
+        return ResponseEntity.ok(
+                new ProjectResponse(project.getId(), project.getName(), files));
     }
 
     @DeleteMapping(value = "/{projectId}/files/{fileId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> deleteFileFromProject(@AuthenticationPrincipal User user,
                                                       @RequestBody(required = false) Map<String, Object> dummy,
                                                       @PathVariable Long projectId,
-                                                      @PathVariable Long fileId)
-            throws IOException {
-
-        Project project = projectRepository.findByIdAndUser(projectId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Project not found or you are not the owner"));
-
-        UserFile userFile = userFileRepository.findByIdAndProject(fileId, project)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "File not found in this project"));
-
-        Path path = Paths.get(userFile.getStoredPath());
-        Files.deleteIfExists(path);
-        Path base64Path = Paths.get(userFile.getBase64Path());
-        Files.deleteIfExists(base64Path);
-        userFileRepository.delete(userFile);
-
+                                                      @PathVariable Long fileId) {
+        projectService.deleteFile(projectId, fileId, user);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{projectId}/files")
     public ResponseEntity<List<UserFileDTO>> getProjectFiles(@AuthenticationPrincipal User user,
                                                              @PathVariable Long projectId) {
-        Project project = projectRepository.findByIdAndUser(projectId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Project not found or you are not the owner"));
-
-        List<UserFile> files = userFileRepository.findByProject(project);
-        List<UserFileDTO> fileDtos = files.stream().map(UserFileDTO::fromEntity)
-                .collect(Collectors.toList());
-
-        return ResponseEntity.ok(fileDtos);
+        return ResponseEntity.ok(projectService.getProjectFiles(projectId, user).stream()
+                .map(UserFileDTO::fromEntity).toList());
     }
 
     @GetMapping("/{projectId}/files/{fileId}")
@@ -160,20 +105,10 @@ public class ProjectController {
                                             @PathVariable Long projectId,
                                             @PathVariable Long fileId)
             throws MalformedURLException {
-
-        Project project = projectRepository.findByIdAndUser(projectId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Project not found or you are not the owner"));
-
-        UserFile userFile = userFileRepository.findByIdAndProject(fileId, project)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "File not found"));
-
-        Path path = Paths.get(userFile.getStoredPath());
-        Resource resource = new org.springframework.core.io.UrlResource(path.toUri());
-
+        Resource resource = projectService.getFileResource(projectId, fileId, user);
+        UserFile file = projectService.getProjectFile(projectId, fileId, user);
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(userFile.getContentType()))
+                .contentType(MediaType.parseMediaType(file.getContentType()))
                 .body(resource);
     }
 
@@ -181,13 +116,6 @@ public class ProjectController {
     public ResponseEntity<List<ScoredFragment>> getSimilarFragments(@AuthenticationPrincipal User user,
                                                                     @PathVariable Long projectId,
                                                                     @RequestParam String query) {
-
-        Project project = projectRepository.findByIdAndUser(projectId, user)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Project not found"));
-
-        List<ScoredFragment> similarFragments = embeddingService
-                .retrieveSimilarFragments(query, project, user);
-        return ResponseEntity.ok(similarFragments);
+        return ResponseEntity.ok(projectService.getSimilarFragments(projectId, query, user));
     }
 }

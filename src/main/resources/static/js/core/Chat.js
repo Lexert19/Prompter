@@ -73,8 +73,7 @@ class Chat {
     async sendMessage(content, role, images, longTexts) {
         this.ensureSession();
 
-        const fragments = await Projects.instance().getContext(content);
-        const userMessage = new Message(role, content, images, longTexts, fragments);
+        const userMessage = new Message(role, content, images, longTexts);
 
         this.chatView.appendMessage(userMessage);
         this.requestBuilder.addMessage(userMessage);

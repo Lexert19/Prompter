@@ -23,6 +23,7 @@ class Projects {
         this.addFileButton = document.getElementById('btn-add-file');
         this.errorMessages = document.querySelector('.error-messages');
         this.currentProjectId = null;
+        this.errorTimeout = null;
 
         this.initialize();
     }
@@ -33,13 +34,20 @@ class Projects {
     }
 
     setupEventListeners() {
-        this.createButton.addEventListener('click', () => this.createProject());
-        this.projectSelect.addEventListener('change', () => this.loadProjectDetails());
-        this.addFileButton.addEventListener('click', () => this.handleFileUpload());
+        if (this.createButton) {
+            this.createButton.addEventListener('click', () => this.createProject());
+        }
+        if (this.projectSelect) {
+            this.projectSelect.addEventListener('change', () => this.loadProjectDetails());
+        }
+        if (this.addFileButton) {
+            this.addFileButton.addEventListener('click', () => this.handleFileUpload());
+        }
     }
 
     populateProjectSelect(projects) {
-        this.projectSelect.innerHTML = '<option value="">'+t.t("selectProject")+'</option>';
+        if (!this.projectSelect) return;
+        this.projectSelect.innerHTML = `<option value="">${t.t("selectProject")}</option>`;
         projects.forEach(project => {
             const option = document.createElement('option');
             option.value = project.id;
@@ -48,17 +56,9 @@ class Projects {
         });
     }
 
-    async getContext(query){
-        if (Settings.instance().projectSwitch && Settings.instance().project) {
-            const fragments = await this.searchSimilarFragments(Settings.instance().project, encodeURIComponent(query));
-            return fragments;
-        }
-        return [];
-    }
-
     async createProject() {
         const projectName = prompt(t.t("enterProjectName"));
-        if (!projectName) return;
+        if (!projectName || !projectName.trim()) return;
 
         try {
             const response = await fetchWithAuth(`${this.controllerUrl}/create`, {
@@ -67,13 +67,18 @@ class Projects {
                     'Content-Type': 'application/json',
                 },
                 credentials: 'include',
-                body: projectName
+                body: JSON.stringify({ name: projectName.trim() })
             });
 
             if (!response.ok) throw new Error('Failed to create project');
-            
-            await response.json();
-            this.loadProjects();
+
+            const newProject = await response.json();
+
+            await this.loadProjects();
+            if (this.projectSelect) {
+                this.projectSelect.value = newProject.id;
+                await this.loadProjectDetails();
+            }
         } catch (error) {
             this.showError(t.t("createProjectFailed"));
             console.error('Error:', error);
@@ -81,8 +86,14 @@ class Projects {
     }
 
     async loadProjectDetails() {
-        const projectId = this.projectSelect.value;
-        if (!projectId) return;
+        const projectId = this.projectSelect ? this.projectSelect.value : null;
+
+        if (!projectId) {
+            this.currentProjectId = null;
+            if (this.projectNameDisplay) this.projectNameDisplay.textContent = '';
+            if (this.fileGrid) this.fileGrid.innerHTML = '';
+            return;
+        }
 
         try {
             const response = await fetchWithAuth(`${this.controllerUrl}/${projectId}`, {
@@ -92,7 +103,7 @@ class Projects {
                 credentials: 'include'
             });
             if (!response.ok) throw new Error('Project not found');
-            
+
             const project = await response.json();
             this.displayProjectDetails(project);
         } catch (error) {
@@ -102,9 +113,11 @@ class Projects {
     }
 
     displayProjectDetails(project) {
-        this.projectNameDisplay.textContent = project.name;
-        this.currentProjectId = project.id; 
-        this.displayFiles(project.files);
+        this.currentProjectId = project.id;
+        if (this.projectNameDisplay) {
+            this.projectNameDisplay.textContent = project.name;
+        }
+        this.displayFiles(project.files || []);
     }
 
     async loadProjects() {
@@ -116,7 +129,7 @@ class Projects {
                 credentials: 'include'
             });
             if (!response.ok) throw new Error('Failed to fetch projects');
-            
+
             const projects = await response.json();
             this.populateProjectSelect(projects);
         } catch (error) {
@@ -126,16 +139,21 @@ class Projects {
     }
 
     displayFiles(files) {
+        if (!this.fileGrid) return;
         this.fileGrid.innerHTML = '';
         files.forEach(file => {
-              const fileItem = new FileItem(file.id, this.currentProjectId);
-              fileItem.createHtmlItem(file, this.fileGrid);
-
+            const fileItem = new FileItem(file.id, this.currentProjectId);
+            fileItem.createHtmlItem(file, this.fileGrid);
         });
-
     }
 
     async handleFileUpload() {
+        const projectId = this.currentProjectId || (this.projectSelect ? this.projectSelect.value : null);
+        if (!projectId) {
+            this.showError(t.t("selectProject"));
+            return;
+        }
+
         const fileInput = document.createElement('input');
         fileInput.type = 'file';
         fileInput.onchange = async (e) => {
@@ -166,7 +184,7 @@ class Projects {
     }
 
     async addFileToProject(fileId) {
-        const projectId = this.projectSelect.value;
+        const projectId = this.currentProjectId || (this.projectSelect ? this.projectSelect.value : null);
         if (!projectId) return;
 
         try {
@@ -180,32 +198,9 @@ class Projects {
             if (!response.ok) throw new Error('Failed to add file');
 
             const updatedProject = await response.json();
-            this.displayFiles(updatedProject.files);
+            this.displayFiles(updatedProject.files || []);
         } catch (error) {
             this.showError(t.t("addFileFailed"));
-            console.error('Error:', error);
-        }
-    }
-
-    async searchSimilarFragments(projectId, query) {
-        try {
-            const response = await fetchWithAuth(
-                `${this.controllerUrl}/${projectId}/similar-fragments?query=${encodeURIComponent(query)}`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    credentials: 'include'
-                }
-            );
-
-            if (!response.ok) throw new Error('Error while searching');
-
-            const fragments = await response.json();
-            return fragments;
-        } catch (error) {
-            this.showError(t.t("searchError"));
             console.error('Error:', error);
         }
     }
@@ -219,9 +214,9 @@ class Projects {
                 credentials: 'include'
             });
             if (!response.ok) throw new Error('Failed to fetch files');
-            
+
             const files = await response.json();
-            this.displayFiles(files);
+            this.displayFiles(files || []);
         } catch (error) {
             this.showError(t.t("loadFilesFailed"));
             console.error('Error:', error);
@@ -229,18 +224,23 @@ class Projects {
     }
 
     showError(message) {
+        if (!this.errorMessages) return;
+
+        if (this.errorTimeout) {
+            clearTimeout(this.errorTimeout);
+        }
+
         this.errorMessages.style.display = 'block';
         this.errorMessages.textContent = message;
-        setTimeout(() => {
+
+        this.errorTimeout = setTimeout(() => {
             this.errorMessages.style.display = 'none';
         }, 3000);
     }
+
     async showFileContent(projectId, fileId) {
         try {
             const response = await fetchWithAuth(`/api/projects/${projectId}/files/${fileId}`, {
-                headers: {
-                    'Content-Type': 'application/json',
-                },
                 credentials: 'include'
             });
 
@@ -248,10 +248,11 @@ class Projects {
                 throw new Error('Failed to download file');
             }
 
-            const content = await response.text();
-            const blob = new Blob([content], { type: 'text/plain' }); 
+            const blob = await response.blob();
             const url = URL.createObjectURL(blob);
             window.open(url, '_blank');
+
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
         } catch (error) {
             this.showError(t.t("loadFilesFailed"));
             console.error('Error:', error);

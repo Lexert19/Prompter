@@ -55,6 +55,14 @@ class ChatClient {
             typeof img === 'object' && img.id != null ? String(img.id) : String(img)
         );
 
+        let projectId = null;
+        if (settings.projectSwitch && settings.project) {
+            const parsedId = parseInt(settings.project, 10);
+            if (!isNaN(parsedId)) {
+                projectId = parsedId;
+            }
+        }
+
         const body = {
             text,
             model: settings.model,
@@ -67,7 +75,8 @@ class ChatClient {
             documents: userMessage?.documents || [],
             communityNodeId: settings.communityNodeId || null,
             images: imageIds,
-            start: userMessage?.start || null
+            start: userMessage?.start || null,
+            projectId: projectId
         };
 
         if (settings.includeAdvancedParams) {

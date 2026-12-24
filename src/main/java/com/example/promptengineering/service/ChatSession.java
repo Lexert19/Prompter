@@ -44,6 +44,7 @@ public class ChatSession {
     private volatile String reasoningEffort;
     private volatile Map<String, Object> providerConfig;
     private volatile UUID communityNodeId;
+    private volatile Long projectId;
 
     public ChatSession(UUID chatUuid, Long userId) {
         this.chatUuid = chatUuid;

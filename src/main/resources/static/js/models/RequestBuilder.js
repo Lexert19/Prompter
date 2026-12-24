@@ -12,6 +12,16 @@ class RequestBuilder {
         return "";
     }
 
+    getProjectId() {
+        const settings = Settings.instance();
+        if (settings.projectSwitch && settings.project) {
+            const id = parseInt(settings.project, 10);
+            return isNaN(id) ? null : id;
+        }
+        return null;
+    }
+
+
     getType() {
         return Settings.instance().type;
     }
@@ -71,7 +81,8 @@ class RequestBuilder {
             }),
             system: this.getSystem(),
             useSharedKeys: Settings.instance().useSharedKeys,
-            includeAdvancedParams: Settings.instance().includeAdvancedParams
+            includeAdvancedParams: Settings.instance().includeAdvancedParams,
+            projectId: this.getProjectId()
         }
 
         if (this.getProvider() === "OPENROUTER") {

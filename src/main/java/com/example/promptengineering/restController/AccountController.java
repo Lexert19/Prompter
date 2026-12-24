@@ -55,11 +55,6 @@ public class AccountController {
         return ResponseEntity.ok("Key '" + trimmed + "' removed");
     }
 
-//    @GetMapping("/keys")
-//    public Map<String, String> getAllKeys(@AuthenticationPrincipal User user) {
-//        return userService.getUserKeys(user);
-//    }
-
     @PostMapping("/change-password")
     public ResponseEntity<String> changePassword(@AuthenticationPrincipal User user,
                                                  @RequestBody PasswordChangeRequest request) {

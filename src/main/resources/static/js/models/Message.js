@@ -1,10 +1,9 @@
 class Message {
-    constructor(role = "", text = "", images = [], documents = [], context = []) {
+    constructor(role = "", text = "", images = [], documents = []) {
         this.role = role;
         this.content = [];
         this.id = Math.random().toString(36);
         this.documents = documents;
-        this.context = context;
         this.text = text + this.getSystemPrompt(role);
         this.time = Date.now();
         this.start = Date.now();
@@ -54,9 +53,6 @@ class Message {
 
         if (this.text) {
             let textContent = "";
-            this.context.forEach(
-                (context) => (textContent += `<context>${context}</context>`)
-            );
             this.documents.forEach(
                 (doc) => (textContent += "<document>" + doc + "</document>")
             );
