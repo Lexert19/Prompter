@@ -1,8 +1,8 @@
 <div class="chat-settings" id="chatSettings">
-    <div id="systemPromptContainer"></div>
-    <div id="projectSelectorContainer"></div>
     <div id="modelSelectorContainer"></div>
     <#include "/parts/instructionThinkingEffort.ftl" />
+    <div id="systemPromptContainer"></div>
+    <div id="projectSelectorContainer"></div>
     <div class="instruction-field ">
         <button class="node-selector-button rounded-1 d-flex align-items-center justify-content-between w-100" onclick="HostedNodesView.instance().openRegisterNodeModal()">
             <i class="fas fa-plus"></i><@spring.message "settings.add_model_button" />

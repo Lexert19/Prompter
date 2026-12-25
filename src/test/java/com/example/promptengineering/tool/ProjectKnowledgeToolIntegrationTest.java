@@ -3,7 +3,6 @@ package com.example.promptengineering.tool;
 import com.example.promptengineering.BaseIntegrationTest;
 import com.example.promptengineering.entity.Project;
 import com.example.promptengineering.entity.User;
-import com.example.promptengineering.exception.ProjectNotFoundException;
 import com.example.promptengineering.model.AppRole;
 import com.example.promptengineering.repository.ProjectKnowledgeRepository;
 import com.example.promptengineering.repository.ProjectKnowledgeRepository.PathValue;
@@ -36,7 +35,7 @@ class ProjectKnowledgeToolIntegrationTest extends BaseIntegrationTest {
     private ChatSession session1;
 
     @BeforeEach
-    void setUp() throws Exception {
+    void setUp() {
         user1 = userService.createUser(
                 "pk-u1-" + UUID.randomUUID() + "@example.com",
                 "password123", List.of(AppRole.USER));
