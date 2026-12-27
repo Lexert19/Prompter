@@ -1,6 +1,8 @@
 package com.example.promptengineering.restController;
 
 import com.example.promptengineering.dto.CreateProjectDTO;
+import com.example.promptengineering.dto.KnowledgeEntryDTO;
+import com.example.promptengineering.dto.SetKnowledgeDTO;
 import com.example.promptengineering.dto.UserFileDTO;
 import com.example.promptengineering.entity.Project;
 import com.example.promptengineering.entity.User;
@@ -8,6 +10,7 @@ import com.example.promptengineering.entity.UserFile;
 import com.example.promptengineering.exception.ProjectNotFoundException;
 import com.example.promptengineering.model.ProjectResponse;
 import com.example.promptengineering.model.ScoredFragment;
+import com.example.promptengineering.repository.ProjectKnowledgeRepository;
 import com.example.promptengineering.repository.ProjectRepository;
 import com.example.promptengineering.repository.UserFileRepository;
 import com.example.promptengineering.repository.UserRepository;
@@ -112,10 +115,42 @@ public class ProjectController {
                 .body(resource);
     }
 
-    @PostMapping("/{projectId}/similar-fragments")
-    public ResponseEntity<List<ScoredFragment>> getSimilarFragments(@AuthenticationPrincipal User user,
-                                                                    @PathVariable Long projectId,
-                                                                    @RequestParam String query) {
-        return ResponseEntity.ok(projectService.getSimilarFragments(projectId, query, user));
+    @PutMapping("/{projectId}/knowledge")
+    public ResponseEntity<Void> setKnowledge(@AuthenticationPrincipal User user,
+                                             @PathVariable Long projectId,
+                                             @Valid @RequestBody SetKnowledgeDTO dto) {
+        projectService.setKnowledge(projectId, dto.path(), dto.value(), user);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{projectId}/knowledge/entry")
+    public ResponseEntity<KnowledgeEntryDTO> getKnowledge(@AuthenticationPrincipal User user,
+                                                          @PathVariable Long projectId,
+                                                          @RequestParam String path) {
+        return projectService.getKnowledge(projectId, path, user)
+                .map(value -> ResponseEntity.ok(new KnowledgeEntryDTO(path, value)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{projectId}/knowledge")
+    public ResponseEntity<List<ProjectKnowledgeRepository.PathValue>> listKnowledge(@AuthenticationPrincipal User user,
+                                                                                    @PathVariable Long projectId,
+                                                                                    @RequestParam(required = false) String prefix) {
+        return ResponseEntity.ok(projectService.listKnowledge(projectId, prefix, user));
+    }
+
+    @GetMapping("/{projectId}/knowledge/search")
+    public ResponseEntity<List<ProjectKnowledgeRepository.PathValue>> searchKnowledge(@AuthenticationPrincipal User user,
+                                                                                      @PathVariable Long projectId,
+                                                                                      @RequestParam String query) {
+        return ResponseEntity.ok(projectService.searchKnowledge(projectId, query, user));
+    }
+
+    @DeleteMapping("/{projectId}/knowledge")
+    public ResponseEntity<Map<String, Integer>> deleteKnowledge(@AuthenticationPrincipal User user,
+                                                                @PathVariable Long projectId,
+                                                                @RequestParam String path) {
+        int deleted = projectService.deleteKnowledge(projectId, path, user);
+        return ResponseEntity.ok(Map.of("deleted", deleted));
     }
 }

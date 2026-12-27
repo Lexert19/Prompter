@@ -5,7 +5,6 @@ import com.example.promptengineering.entity.User;
 import com.example.promptengineering.entity.UserFile;
 import com.example.promptengineering.exception.ProjectFileNotFoundException;
 import com.example.promptengineering.exception.ProjectNotFoundException;
-import com.example.promptengineering.model.ScoredFragment;
 import com.example.promptengineering.repository.ProjectKnowledgeRepository;
 import com.example.promptengineering.repository.ProjectKnowledgeRepository.PathValue;
 import com.example.promptengineering.repository.ProjectRepository;
@@ -106,12 +105,6 @@ public class ProjectService {
         } catch (IOException e) {
             log.warn("Failed to delete file {}: {}", path, e.getMessage());
         }
-    }
-
-    @Transactional(readOnly = true)
-    public List<ScoredFragment> getSimilarFragments(Long projectId, String query, User user) {
-        Project project = getProject(projectId, user);
-        return embeddingService.retrieveSimilarFragments(query, project, user);
     }
 
     @Transactional(readOnly = true)
