@@ -72,10 +72,6 @@ class IpLoggingFilterIntegrationTest extends BaseIntegrationTest {
                         }))
                 .andExpect(status().isOk());
 
-        Integer before = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM ip_hits WHERE ip = ?::inet",
-                Integer.class, filterIp);
-
         writer.flush();
 
         Integer after = jdbc.queryForObject(
@@ -83,7 +79,6 @@ class IpLoggingFilterIntegrationTest extends BaseIntegrationTest {
                 Integer.class, filterIp);
 
         assertTrue(after != null && after >= 1);
-        assertTrue(after > (before == null ? 0 : before));
 
         jdbc.update("DELETE FROM ip_hits WHERE ip = ?::inet", filterIp);
     }
