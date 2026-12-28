@@ -2,8 +2,9 @@ pipeline {
   agent any
 
   environment {
-    DEPLOY_DIR = '/home/lexert/_projects/Prompter/build/libs'
-    JAR_NAME   = 'prompter.jar'
+        DEPLOY_DIR = '/home/lexert/_projects/Prompter/build/libs'
+        JAR_NAME   = 'prompter.jar'
+        JAVA_BIN   = '/usr/lib/jvm/temurin-25-jdk-amd64/bin/java'
   }
 
   stages {
@@ -26,17 +27,16 @@ pipeline {
     stage('Package') {
       steps { sh './gradlew bootJar' }
     }
-    stage('Deploy to Production') {
-      steps {
-        script {
-          sh """
-                       cp build/libs/prompter.jar ${DEPLOY_DIR}/${JAR_NAME}
-                       sudo systemctl restart prompter.service
-                    """
+        stage('Deploy to Production') {
+            steps {
+                sh """
+                  rm -rf ${DEPLOY_DIR}/app
+                  ${JAVA_BIN} -Djarmode=tools -jar build/libs/${JAR_NAME} extract --destination ${DEPLOY_DIR}/app
+                  sudo systemctl restart prompter.service
+                """
+            }
         }
-      }
     }
-  }
   post {
     success { echo 'Pipeline succeeded.' }
     failure { echo 'Pipeline failed.' }
