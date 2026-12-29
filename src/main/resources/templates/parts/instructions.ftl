@@ -35,19 +35,6 @@
                data-i18n-placeholder="settings.openRouterProviderOrder.placeholder"
                placeholder="<@spring.message 'settings.openRouterProviderOrder.placeholder' />">
     </div>
-
-    <div class="instruction-field">
-        <label class="checkbox-container">
-            <input type="checkbox"
-                   id="memory"
-                   name="memory"
-                   value="memory"
-                   onchange="Settings.instance().change(event)">
-            <label for="memory" class="custom-checkbox"></label>
-            <span><@spring.message "settings.memory" /></span>
-        </label>
-    </div>
-
     <div class="instruction-field">
         <label class="checkbox-container">
             <input type="checkbox"

@@ -50,14 +50,7 @@ class RequestBuilder {
 
     toRequestJSON() {
         let messagesToInclude;
-        if (Settings.instance().memory) {
-            messagesToInclude = [...this.messages];
-        } else {
-            messagesToInclude = [
-                ...this.messages.filter((message) => message.cache === true),
-                this.messages[this.messages.length - 1],
-            ];
-        }
+        messagesToInclude = [...this.messages];
 
         const base = {
             model: this.getModel(),

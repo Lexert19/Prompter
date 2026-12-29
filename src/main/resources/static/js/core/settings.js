@@ -14,7 +14,6 @@ class Settings {
         }
         Settings._instance = this;
 
-        this.memory = false;
         this.temperature = 0.0;
         this.system = "";
         this.systemSwitch = false;
@@ -52,7 +51,6 @@ class Settings {
 
     save() {
         const settingsToSave = {
-            memory: this.memory,
             temperature: this.temperature,
             provider: this.provider,
             providerStrategy: this.providerStrategy,
@@ -85,9 +83,6 @@ class Settings {
 
     change(event) {
         switch (event.target.name) {
-            case "memory":
-                Settings.instance().memory = event.target.checked;
-                break;
             case "systemSwitch":
                 Settings.instance().systemSwitch = event.target.checked;
                 break;
@@ -148,7 +143,6 @@ class Settings {
     }
 
     initUI() {
-        document.getElementById("memory").checked = this.memory;
         document.getElementById("temperature").value = this.temperature * 100;
         document.getElementById("useSharedKeys").checked = this.useSharedKeys;
     }
