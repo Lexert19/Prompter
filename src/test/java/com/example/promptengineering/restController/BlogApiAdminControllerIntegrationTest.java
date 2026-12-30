@@ -107,13 +107,6 @@ public class BlogApiAdminControllerIntegrationTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturn404WhenPostNotFoundAsAdmin() throws Exception {
-        mockMvc.perform(get("/api/admin/blog/posts/{id}", 999L)
-                .with(user(userService.loadUserByUsername(adminUser.getEmail()))))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
     void shouldCreateNewPostAsAdmin() throws Exception {
         String uniqueSlug = "new-post-" + UUID.randomUUID();
         PostDto newPost = new PostDto();
@@ -176,15 +169,53 @@ public class BlogApiAdminControllerIntegrationTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.lang", is("pl")));
     }
 
+    private Long createAndDeletePostId() {
+        Post tempPost = new Post();
+        tempPost.setTitle("Temp Post");
+        tempPost.setSlug("temp-post-" + UUID.randomUUID());
+        tempPost.setContent("Temp content");
+        tempPost.setLang("en");
+        tempPost.setCreatedAt(LocalDateTime.now());
+        tempPost.setUpdatedAt(LocalDateTime.now());
+        tempPost = postRepository.save(tempPost);
+
+        Long deletedId = tempPost.getId();
+        postRepository.deleteById(deletedId);
+        return deletedId;
+    }
+
+    @Test
+    void shouldReturn404WhenPostNotFoundAsAdmin() throws Exception {
+        Long nonExistentId = createAndDeletePostId();
+
+        mockMvc.perform(get("/api/admin/blog/posts/{id}", nonExistentId)
+                        .with(user(userService.loadUserByUsername(adminUser.getEmail()))))
+                .andExpect(status().isNotFound());
+    }
+
     @Test
     void shouldReturn404WhenUpdatingNonExistentPostAsAdmin() throws Exception {
+        Long nonExistentId = createAndDeletePostId();
+
         PostDto updatedPost = new PostDto();
         updatedPost.setTitle("Updated Title");
+        updatedPost.setSlug("updated-slug-" + UUID.randomUUID());
+        updatedPost.setContent("Updated content");
+        updatedPost.setLang("en");
 
-        mockMvc.perform(put("/api/admin/blog/posts/{id}", 999L)
-                .with(user(userService.loadUserByUsername(adminUser.getEmail())))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(updatedPost)))
+        mockMvc.perform(put("/api/admin/blog/posts/{id}", nonExistentId)
+                        .with(user(userService.loadUserByUsername(adminUser.getEmail())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updatedPost)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturn404WhenDeletingNonExistentPostAsAdmin() throws Exception {
+        Long nonExistentId = createAndDeletePostId();
+
+        mockMvc.perform(delete("/api/admin/blog/posts/{id}", nonExistentId)
+                        .with(user(userService.loadUserByUsername(adminUser.getEmail()))))
                 .andExpect(status().isNotFound());
     }
 
@@ -196,13 +227,6 @@ public class BlogApiAdminControllerIntegrationTest extends BaseIntegrationTest {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/admin/blog/posts/{id}", testPost1.getId())
-                .with(user(userService.loadUserByUsername(adminUser.getEmail()))))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void shouldReturn404WhenDeletingNonExistentPostAsAdmin() throws Exception {
-        mockMvc.perform(delete("/api/admin/blog/posts/{id}", 999L)
                 .with(user(userService.loadUserByUsername(adminUser.getEmail()))))
                 .andExpect(status().isNotFound());
     }
