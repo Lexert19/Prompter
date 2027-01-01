@@ -49,9 +49,9 @@ public class ProjectController {
     @PostMapping("/create")
     public ResponseEntity<ProjectResponse> createProject(@AuthenticationPrincipal User user,
                                                          @Valid @RequestBody CreateProjectDTO dto) {
-        Project saved = projectService.createProject(user, dto.name());
+        Project project = projectService.createProject(user, dto.name());
         return ResponseEntity.ok(
-                new ProjectResponse(saved.getId(), saved.getName(), new ArrayList<>()));
+                new ProjectResponse(project, new ArrayList<>()));
     }
 
     @GetMapping("/{projectId}")
@@ -61,13 +61,13 @@ public class ProjectController {
         List<UserFileDTO> files = projectService.getProjectFiles(projectId, user).stream()
                 .map(UserFileDTO::fromEntity).toList();
         return ResponseEntity.ok(
-                new ProjectResponse(project.getId(), project.getName(), files));
+                new ProjectResponse(project, files));
     }
 
     @GetMapping
     public ResponseEntity<List<ProjectResponse>> getUserProjects(@AuthenticationPrincipal User user) {
         List<ProjectResponse> list = projectService.getUserProjects(user).stream()
-                .map(p -> new ProjectResponse(p.getId(), p.getName(), new ArrayList<>()))
+                .map(project -> new ProjectResponse(project, new ArrayList<>()))
                 .toList();
         return ResponseEntity.ok(list);
     }
@@ -84,7 +84,7 @@ public class ProjectController {
         List<UserFileDTO> files = projectService.addFile(projectId, fileId, user).stream()
                 .map(UserFileDTO::fromEntity).toList();
         return ResponseEntity.ok(
-                new ProjectResponse(project.getId(), project.getName(), files));
+                new ProjectResponse(project, files));
     }
 
     @DeleteMapping(value = "/{projectId}/files/{fileId}", consumes = MediaType.APPLICATION_JSON_VALUE)
